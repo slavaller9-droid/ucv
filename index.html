@@ -1266,7 +1266,17 @@
         <span style="font-size:13px;color:var(--muted);">Total de la compra:</span>
         <div style="font-size:32px;font-weight:900;color:var(--primary);" id="payModalTotal">S/ 0.00</div>
       </div>
-
+      <div class="form-grid" style="margin-bottom:14px;">
+  <div class="form-group">
+    <label for="customerName">Nombre del cliente</label>
+    <input id="customerName" type="text" placeholder="Nombre del cliente" />
+  </div>
+  <div class="form-group">
+    <label for="customerPhone">Celular / WhatsApp</label>
+    <input id="customerPhone" type="tel" placeholder="Ej. 987654321" />
+  </div>
+</div>
+      
       <div class="payment-tabs">
         <button type="button" class="pay-tab tab-efectivo active" data-method="Efectivo" onclick="setPosPaymentMethod('Efectivo')">
           <span class="pay-tab-icon">💵</span>
