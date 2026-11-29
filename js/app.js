@@ -1346,6 +1346,8 @@ window.confirmPosSale = async function () {
     $('customerName')?.value.trim() || 'Cliente mostrador';
 
   const custPhone =
+    console.log('CLIENTE:', custName);
+console.log('WHATSAPP:', custPhone);
     $('customerPhone')?.value.trim() || '';
 
   let cashReceived = null;
