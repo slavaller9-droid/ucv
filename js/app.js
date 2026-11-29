@@ -2717,8 +2717,7 @@ async function executeSaleTransaction(saleData) {
     quantities.set(item.id, (quantities.get(item.id) || 0) + qty);
   }
 
-  const saleDate = nowFormatted();
-  const operator = currentUser ? currentUser.name : 'Usuario';
+const saleDate = new Date().toLocaleString('es-PE');  const operator = currentUser ? currentUser.name : 'Usuario';
   const saleId = Date.now();
   const saleCode = Storage.getNextSaleCode(sales);
 
