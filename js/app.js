@@ -1060,7 +1060,7 @@ async function saveStockEntry() {
     subType: 'entrada',
     product: prod.name,
     qty,
-    date: nowFormatted(),
+    date: new Date().toLocaleString('es-PE'),
     user: currentUser ? currentUser.name : 'Usuario',
     note
   };
