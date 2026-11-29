@@ -2921,11 +2921,9 @@ const saleDate = new Date().toLocaleString('es-PE');  const operator = currentUs
       }
     }
 
-    renderAllViews();
+   renderAllViews();
 
 setTimeout(() => openWhatsAppForSale(newSale), 450);
-    setTimeout(() => openWhatsAppForSale(newSale), 450);
-    }
 
     viewBoleta(saleCode);
     showToast(`Venta ${saleCode} guardada correctamente en Firebase.`);
