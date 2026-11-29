@@ -1276,9 +1276,23 @@ window.openPosPaymentModal = function () {
   }
 
   const totalAmount = posCart.reduce((sum, i) => sum + i.subtotal, 0);
-  if ($('payModalTotal')) $('payModalTotal').textContent = formatMoney(totalAmount);
 
-  if ($('cashReceived')) $('cashReceived').value = totalAmount.toFixed(2);
+  if ($('payModalTotal')) {
+    $('payModalTotal').textContent = formatMoney(totalAmount);
+  }
+
+  // Transferir los datos del carrito al apartado de cobro
+  if ($('customerName')) {
+    $('customerName').value = $('cartCustomerName')?.value.trim() || '';
+  }
+
+  if ($('customerPhone')) {
+    $('customerPhone').value = $('cartCustomerPhone')?.value.trim() || '';
+  }
+
+  if ($('cashReceived')) {
+    $('cashReceived').value = totalAmount.toFixed(2);
+  }
 
   setPosPaymentMethod('Efectivo');
   calculateCashChange();
@@ -1342,13 +1356,8 @@ window.confirmPosSale = async function () {
     0
   );
 
-  const custName =
-    $('customerName')?.value.trim() || 'Cliente mostrador';
-
-  const custPhone =
-    console.log('CLIENTE:', custName);
-console.log('WHATSAPP:', custPhone);
-    $('customerPhone')?.value.trim() || '';
+ const custName = $('customerName')?.value.trim() || 'Cliente mostrador';
+const custPhone = $('customerPhone')?.value.trim() || '';
 
   let cashReceived = null;
   let change = null;
