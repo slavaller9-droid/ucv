@@ -1359,9 +1359,6 @@ window.confirmPosSale = async function () {
  const custName = $('customerName')?.value.trim() || 'Cliente mostrador';
 const custPhone = $('customerPhone')?.value.trim() || '';
   
-if ($('cartCustomerName')) $('cartCustomerName').value = '';
-if ($('cartCustomerPhone')) $('cartCustomerPhone').value = '';
-  
   let cashReceived = null;
   let change = null;
 
@@ -1397,8 +1394,11 @@ viewBoleta(sales[sales.length - 1].code);
 
 posCart = [];
 
-  if ($('customerName')) $('customerName').value = '';
-  if ($('customerPhone')) $('customerPhone').value = '';
+if ($('customerName')) $('customerName').value = '';
+if ($('customerPhone')) $('customerPhone').value = '';
+if ($('cartCustomerName')) $('cartCustomerName').value = '';
+if ($('cartCustomerPhone')) $('cartCustomerPhone').value = '';
+  
 
   renderPosCart();
 };
