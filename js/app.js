@@ -1358,7 +1358,10 @@ window.confirmPosSale = async function () {
 
  const custName = $('customerName')?.value.trim() || 'Cliente mostrador';
 const custPhone = $('customerPhone')?.value.trim() || '';
-
+  
+if ($('cartCustomerName')) $('cartCustomerName').value = '';
+if ($('cartCustomerPhone')) $('cartCustomerPhone').value = '';
+  
   let cashReceived = null;
   let change = null;
 
