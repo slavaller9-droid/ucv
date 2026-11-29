@@ -1379,7 +1379,9 @@ window.confirmPosSale = async function () {
 
   closeAllModals();
 
-  posCart = [];
+viewBoleta(sales[sales.length - 1].code);
+
+posCart = [];
 
   if ($('customerName')) $('customerName').value = '';
   if ($('customerPhone')) $('customerPhone').value = '';
