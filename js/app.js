@@ -2923,8 +2923,8 @@ const saleDate = new Date().toLocaleString('es-PE');  const operator = currentUs
 
     renderAllViews();
 
-    if (saleData.customerPhone?.trim()) {
-      setTimeout(() => openWhatsAppForSale(newSale), 450);
+setTimeout(() => openWhatsAppForSale(newSale), 450);
+    setTimeout(() => openWhatsAppForSale(newSale), 450);
     }
 
     viewBoleta(saleCode);
