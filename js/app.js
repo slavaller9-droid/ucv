@@ -389,6 +389,25 @@ if (myStoresList) {
           await loadStoreData(bodega.id);
           activeStoreRole = bodega.rol;
 
+          // Mostrar los datos reales del usuario
+if ($('sideUser')) {
+  $('sideUser').textContent = currentUser.name;
+}
+
+if ($('avatar')) {
+  $('avatar').textContent = currentUser.name
+    .split(' ')
+    .map(p => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+if ($('sideUserDesc')) {
+  $('sideUserDesc').textContent =
+    activeStoreRole === 'admin' ? 'Dueña / Admin' : 'Cajera';
+}
+          
           // Entrar al panel de la bodega
 $('loginPage')?.classList.add('hidden');
 $('app')?.classList.remove('hidden');
