@@ -1055,8 +1055,53 @@ async function saveProduct() {
   }
 }
 
-window.deleteProduct = function () {
-  alert('La eliminación de productos estará disponible cuando terminemos la migración a Firebase.');
+
+window.deleteProduct = async function (productId) {
+  if (!activeStoreId || activeStoreRole !== 'admin') {
+    alert('Solo la administradora puede eliminar productos.');
+    return;
+  }
+
+  const product = products.find(
+    p => String(p.id) === String(productId)
+  );
+
+  if (!product) {
+    alert('No se encontró el producto.');
+    return;
+  }
+
+  const confirmed = confirm(
+    `¿Eliminar "${product.name}" del inventario y de la tienda online? Esta acción no se puede deshacer.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const productRef = getStoreCollection('productos')
+      .doc(String(product.id));
+
+    const publicProductRef = db.collection('productosPublicos')
+      .doc(`${activeStoreId}_${product.id}`);
+
+    const batch = db.batch();
+
+    batch.delete(productRef);
+    batch.delete(publicProductRef);
+
+    await batch.commit();
+
+    products = products.filter(
+      p => String(p.id) !== String(productId)
+    );
+
+    showToast(`"${product.name}" fue eliminado correctamente.`);
+    renderAllViews();
+
+  } catch (error) {
+    console.error('Error al eliminar producto:', error);
+    alert('No se pudo eliminar el producto: ' + error.message);
+  }
 };
 
 window.openStockEntryModal = function () {
