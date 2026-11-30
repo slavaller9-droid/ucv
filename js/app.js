@@ -387,7 +387,8 @@ if (myStoresList) {
 
         try {
           await loadStoreData(bodega.id);
-          activeStoreRole = bodega.rol;
+activeStoreRole = bodega.rol;
+currentRole = bodega.rol;
 
           // Mostrar los datos reales del usuario
 if ($('sideUser')) {
