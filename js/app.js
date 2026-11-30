@@ -1042,11 +1042,13 @@ window.setInventoryCategory = function (cat) {
   renderInventoryTable();
 };
 
+
 window.openProductModal = function (productId = null) {
   if (activeStoreRole !== 'admin') {
-  alert('Solo el administrador puede editar productos.');
-  return;
-}
+    alert('Solo el administrador puede editar productos.');
+    return;
+  }
+
   editingProductId = productId;
   tempUploadedProductImage = '';
 
@@ -1055,36 +1057,69 @@ window.openProductModal = function (productId = null) {
   const form = $('productForm');
   const previewImg = $('productImgPreview');
   const placeholder = $('productImgPlaceholder');
+  const imageInput = $('pImageFile');
 
-  form?.reset();
-  if (previewImg) previewImg.classList.add('hidden');
-  if (placeholder) placeholder.classList.remove('hidden');
+  if (!modal || !form) {
+    console.error('No se encontró el modal o formulario de productos.');
+    return;
+  }
+
+  form.reset();
+
+  if (previewImg) {
+    previewImg.src = '';
+    previewImg.classList.add('hidden');
+  }
+
+  if (placeholder) {
+    placeholder.classList.remove('hidden');
+  }
+
+  if (imageInput) imageInput.value = '';
 
   populateCategoryPillsAndSelects();
 
-  if (productId) {
-    const p = products.find((x) => x.id === productId);
-    if (!p) return;
+  if (productId !== null) {
+    const p = products.find(
+      x => String(x.id) === String(productId)
+    );
+
+    if (!p) {
+      alert('No se encontró el producto.');
+      return;
+    }
 
     if (title) title.textContent = 'Editar Producto';
-    $('pName').value = p.name;
+
+    $('pName').value = p.name || '';
     $('pSku').value = p.sku || '';
-    $('pCategory').value = p.category;
-    $('pEmoji').value = p.emoji;
-    $('pPrice').value = p.price;
-    $('pStock').value = p.stock;
-    $('pMin').value = p.min;
+    $('pCategory').value = p.category || '';
+    $('pEmoji').value = p.emoji || '📦';
+    $('pPrice').value = p.price ?? 0;
+    $('pStock').value = p.stock ?? 0;
+    $('pMin').value = p.min ?? 5;
     $('pDesc').value = p.description || '';
 
     if (p.image) {
       tempUploadedProductImage = p.image;
+
       if (previewImg) {
         previewImg.src = p.image;
         previewImg.classList.remove('hidden');
       }
-      if (placeholder) placeholder.classList.add('hidden');
-    }
 
+      if (placeholder) {
+        placeholder.classList.add('hidden');
+      }
+    }
+  } else {
+    if (title) title.textContent = 'Nuevo Producto';
+    $('pEmoji').value = '📦';
+    $('pMin').value = 5;
+  }
+
+  modal.classList.remove('hidden');
+};
 
 async function saveProduct() {
   const name = $('pName').value.trim();
