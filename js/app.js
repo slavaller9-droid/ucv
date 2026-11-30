@@ -671,66 +671,130 @@ window.handleProductImageUpload = function (input) {
 };
 
 
-// ==================== MÓDULO DE CATEGORÍAS ====================
+
+ // ==================== MÓDULO DE CATEGORÍAS ====================
 function initCategoriesModule() {
   const catForm = $('categoryForm');
 
   if (catForm) {
     catForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-
-      const name = $('catName').value.trim();
-      const icon = $('catIcon').value.trim() || '📦';
-
-      if (!activeStoreId || activeStoreRole !== 'admin') {
-        alert('Necesitas ser administrador de una bodega activa.');
-        return;
-      }
-
-      if (!name) return;
-
-      if (editingCategoryId) {
-        alert('La edición de categorías estará disponible en una siguiente etapa.');
-        return;
-      }
-
-      if (categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-        alert('Ya existe una categoría con ese nombre.');
-        return;
-      }
-
-      const newCategory = {
-        id: Date.now(),
-        name,
-        icon
-      };
-
-      try {
-        await getStoreCollection('categorias')
-          .doc(String(newCategory.id))
-          .set(newCategory);
-
-        categories.push(newCategory);
-
-        showToast(`Categoría "${name}" guardada en Firebase.`);
-
-        closeAllModals();
-        editingCategoryId = null;
-
-        populateCategoryPillsAndSelects();
-        renderCategoriesTable();
-        renderInventoryTable();
-
-        console.log('Categoría guardada correctamente:', newCategory);
-
-      } catch (error) {
-        console.error('Error al guardar categoría:', error);
-        alert('No se pudo guardar la categoría: ' + error.message);
-      }
+      await saveCategory();
     });
   }
 
   populateCategoryPillsAndSelects();
+}
+
+async function saveCategory() {
+  const name = $('catName').value.trim();
+  const icon = $('catIcon').value.trim() || '📦';
+
+  if (!activeStoreId || activeStoreRole !== 'admin') {
+    alert('Solo el administrador puede gestionar categorías.');
+    return;
+  }
+
+  if (!name) return;
+
+  const editing = editingCategoryId !== null;
+  const existing = editing
+    ? categories.find(c => String(c.id) === String(editingCategoryId))
+    : null;
+
+  if (editing && !existing) {
+    alert('No se encontró la categoría.');
+    return;
+  }
+
+  if (categories.some(c =>
+    c.name.toLowerCase() === name.toLowerCase()
+    && String(c.id) !== String(editingCategoryId)
+  )) {
+    alert('Ya existe una categoría con ese nombre.');
+    return;
+  }
+
+  try {
+    if (!editing) {
+      const category = { id: Date.now(), name, icon };
+
+      await getStoreCollection('categorias')
+        .doc(String(category.id))
+        .set(category);
+
+      categories.push(category);
+    } else {
+      const oldName = existing.name;
+      const affectedProducts = products.filter(p => p.category === oldName);
+
+      // Actualizar la categoría y los productos asociados.
+      const firstBatch = db.batch();
+      firstBatch.update(
+        getStoreCollection('categorias').doc(String(existing.id)),
+        { name, icon }
+      );
+
+      const firstChunk = affectedProducts.slice(0, 200);
+
+      firstChunk.forEach(product => {
+        firstBatch.update(
+          getStoreCollection('productos').doc(String(product.id)),
+          { category: name }
+        );
+
+        firstBatch.set(
+          db.collection('productosPublicos')
+            .doc(`${activeStoreId}_${product.id}`),
+          { category: name },
+          { merge: true }
+        );
+      });
+
+      await firstBatch.commit();
+
+      // Procesar el resto en lotes para respetar el límite de Firestore.
+      for (let i = 200; i < affectedProducts.length; i += 200) {
+        const batch = db.batch();
+
+        affectedProducts.slice(i, i + 200).forEach(product => {
+          batch.update(
+            getStoreCollection('productos').doc(String(product.id)),
+            { category: name }
+          );
+
+          batch.set(
+            db.collection('productosPublicos')
+              .doc(`${activeStoreId}_${product.id}`),
+            { category: name },
+            { merge: true }
+          );
+        });
+
+        await batch.commit();
+      }
+
+      existing.name = name;
+      existing.icon = icon;
+      affectedProducts.forEach(p => p.category = name);
+
+      if (currentInvCategory === oldName) currentInvCategory = name;
+      if (currentPosCategory === oldName) currentPosCategory = name;
+      if (currentClientCategory === oldName) currentClientCategory = name;
+    }
+
+    showToast(editing
+      ? `Categoría "${name}" actualizada.`
+      : `Categoría "${name}" creada.`);
+
+    editingCategoryId = null;
+    closeAllModals();
+    renderAllViews();
+
+  } catch (error) {
+    console.error('Error al guardar categoría:', error);
+    alert('No se pudo guardar la categoría: ' + error.message);
+  }
 }
 
 function populateCategoryPillsAndSelects() {
@@ -789,25 +853,99 @@ function renderCategoriesTable() {
         <td style="font-size:22px;">${cat.icon}</td>
         <td><strong>${cat.name}</strong></td>
         <td><span class="badge b-purple">${prodCount} producto(s)</span></td>
-        <td><span class="badge">Edición próximamente</span></td>
+       <td>
+  <div style="display:flex;gap:6px;">
+    ${
+      isAdmin
+        ? `<button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Editar</button>
+           <button class="btn btn-outline btn-sm" onclick="deleteProduct(${p.id})" style="color:var(--danger);border-color:var(--danger-soft);">🗑️</button>`
+        : '<span class="badge">Solo lectura</span>'
+    }
+  </div>
+</td>
       </tr>
     `);
   });
 }
 
 window.openCategoryModal = function () {
+  if (activeStoreRole !== 'admin') {
+    alert('Solo el administrador puede gestionar categorías.');
+    return;
+  }
+
   editingCategoryId = null;
   $('modalCatTitle').textContent = 'Nueva Categoría';
   $('categoryForm')?.reset();
+  $('catIcon').value = '📦';
   $('modalCategory')?.classList.remove('hidden');
 };
 
-window.editCategory = function () {
-  alert('La edición de categorías estará disponible en una siguiente etapa.');
+window.editCategory = function (categoryId) {
+  if (activeStoreRole !== 'admin') return;
+
+  const category = categories.find(
+    c => String(c.id) === String(categoryId)
+  );
+
+  if (!category) {
+    alert('No se encontró la categoría.');
+    return;
+  }
+
+  editingCategoryId = category.id;
+  $('modalCatTitle').textContent = 'Editar Categoría';
+  $('catName').value = category.name;
+  $('catIcon').value = category.icon || '📦';
+  $('modalCategory')?.classList.remove('hidden');
 };
 
-window.deleteCategory = function () {
-  alert('La eliminación de categorías estará disponible en una siguiente etapa.');
+window.deleteCategory = async function (categoryId) {
+  if (activeStoreRole !== 'admin') {
+    alert('Solo el administrador puede eliminar categorías.');
+    return;
+  }
+
+  const category = categories.find(
+    c => String(c.id) === String(categoryId)
+  );
+
+  if (!category) return;
+
+  const associated = products.filter(
+    p => p.category === category.name
+  );
+
+  if (associated.length > 0) {
+    alert(`No puedes eliminar "${category.name}" porque tiene ${associated.length} producto(s) asociado(s). Primero cambia sus categorías.`);
+    return;
+  }
+
+  if (!confirm(`¿Eliminar la categoría "${category.name}"? Esta acción no se puede deshacer.`)) {
+    return;
+  }
+
+  try {
+    await getStoreCollection('categorias')
+      .doc(String(category.id))
+      .delete();
+
+    categories = categories.filter(
+      c => String(c.id) !== String(categoryId)
+    );
+
+    if (currentInvCategory === category.name) currentInvCategory = 'Todos';
+    if (currentPosCategory === category.name) currentPosCategory = 'Todos';
+    if (currentClientCategory === category.name) currentClientCategory = 'Todos';
+
+    closeAllModals();
+    renderAllViews();
+    showToast(`Categoría "${category.name}" eliminada.`);
+
+  } catch (error) {
+    console.error('Error al eliminar categoría:', error);
+    alert('No se pudo eliminar la categoría: ' + error.message);
+  }
 };
 
 // ==================== INVENTARIO CENTRAL COMPARTIDO ====================
@@ -850,8 +988,8 @@ function renderInventoryTable() {
 
   filtered.forEach((p) => {
     const status = getProductStatus(p);
-    const isCajero = currentRole === 'cajero';
-
+    const isAdmin = activeStoreRole === 'admin';
+    
     const imgDisplay = p.image
       ? `<img src="${p.image}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;" alt="${p.name}" />`
       : `<span style="font-size:24px;">${p.emoji}</span>`;
@@ -905,6 +1043,10 @@ window.setInventoryCategory = function (cat) {
 };
 
 window.openProductModal = function (productId = null) {
+  if (activeStoreRole !== 'admin') {
+  alert('Solo el administrador puede editar productos.');
+  return;
+}
   editingProductId = productId;
   tempUploadedProductImage = '';
 
@@ -942,23 +1084,6 @@ window.openProductModal = function (productId = null) {
       }
       if (placeholder) placeholder.classList.add('hidden');
     }
-
-    // Si es cajero, deshabilitar precio y stock
-    if (currentRole === 'cajero') {
-      $('pPrice').disabled = true;
-      $('pStock').disabled = true;
-    } else {
-      $('pPrice').disabled = false;
-      $('pStock').disabled = false;
-    }
-  } else {
-    if (title) title.textContent = 'Nuevo Producto';
-    $('pPrice').disabled = false;
-    $('pStock').disabled = false;
-  }
-
-  modal?.classList.remove('hidden');
-};
 
 
 async function saveProduct() {
