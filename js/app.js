@@ -30,8 +30,7 @@ let tempMethodQrImages = { yape: '', plin: '', transferencia: '' };
 
 // ==================== USUARIO Y SESIÓN ====================
 let currentUser = null;
-let currentRole = 'admin';
-
+let currentRole = null;
 // ==================== BODEGA ACTIVA ====================
 let activeStoreId = null;
 let activeStoreRole = null;
@@ -277,6 +276,9 @@ function initAuth() {
 
     if (!user) {
       currentUser = null;
+      currentRole = null;
+activeStoreRole = null;
+activeStoreId = null;
 
       $('app')?.classList.add('hidden');
       $('clientStoreApp')?.classList.add('hidden');
