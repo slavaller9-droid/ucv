@@ -960,6 +960,7 @@ window.openProductModal = function (productId = null) {
   modal?.classList.remove('hidden');
 };
 
+
 async function saveProduct() {
   const name = $('pName').value.trim();
   const sku = $('pSku').value.trim() || `PR-${Math.floor(100 + Math.random() * 900)}`;
@@ -971,12 +972,7 @@ async function saveProduct() {
   const desc = $('pDesc').value.trim();
 
   if (!activeStoreId || activeStoreRole !== 'admin') {
-    alert('No tienes permisos de administrador en una bodega activa.');
-    return;
-  }
-
-  if (editingProductId) {
-    alert('La edición de productos se habilitará en la siguiente etapa.');
+    alert('No tienes permisos de administrador.');
     return;
   }
 
@@ -985,9 +981,19 @@ async function saveProduct() {
     return;
   }
 
+  const isEditing = editingProductId !== null && editingProductId !== undefined;
+  const existingProduct = isEditing
+    ? products.find(p => String(p.id) === String(editingProductId))
+    : null;
+
+  if (isEditing && !existingProduct) {
+    alert('No se encontró el producto que deseas editar.');
+    return;
+  }
+
   try {
-    const newProd = {
-      id: Date.now(),
+    const product = {
+      id: isEditing ? existingProduct.id : Date.now(),
       sku,
       name,
       category,
@@ -1000,42 +1006,55 @@ async function saveProduct() {
     };
 
     const productRef = getStoreCollection('productos')
-      .doc(String(newProd.id));
+      .doc(String(product.id));
 
     const publicProductRef = db.collection('productosPublicos')
-      .doc(`${activeStoreId}_${newProd.id}`);
+      .doc(`${activeStoreId}_${product.id}`);
 
     const batch = db.batch();
 
-    batch.set(productRef, newProd);
+    batch.set(productRef, product, { merge: true });
+
     batch.set(publicProductRef, {
       bodegaId: activeStoreId,
-      productoId: String(newProd.id),
+      productoId: String(product.id),
       name,
       category,
       price,
       emoji,
-      image: newProd.image,
+      image: product.image,
       description: desc,
       disponible: stock > 0
-    });
+    }, { merge: true });
 
     await batch.commit();
 
-    products.push(newProd);
-    showToast(`Producto "${name}" guardado en Firebase.`);
+    if (isEditing) {
+      const index = products.findIndex(
+        p => String(p.id) === String(product.id)
+      );
+      products[index] = product;
+    } else {
+      products.push(product);
+    }
+
+    showToast(
+      isEditing
+        ? `Producto "${name}" actualizado.`
+        : `Producto "${name}" guardado.`
+    );
+
     closeAllModals();
     editingProductId = null;
     tempUploadedProductImage = '';
     renderAllViews();
 
-    console.log('Producto guardado en inventario y catálogo público:', newProd);
-
   } catch (error) {
-    console.error('Error al guardar producto en Firebase:', error);
+    console.error('Error al guardar producto:', error);
     alert('No se pudo guardar el producto: ' + error.message);
   }
 }
+
 window.deleteProduct = function () {
   alert('La eliminación de productos estará disponible cuando terminemos la migración a Firebase.');
 };
