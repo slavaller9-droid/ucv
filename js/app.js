@@ -853,16 +853,16 @@ function renderCategoriesTable() {
         <td style="font-size:22px;">${cat.icon}</td>
         <td><strong>${cat.name}</strong></td>
         <td><span class="badge b-purple">${prodCount} producto(s)</span></td>
-       <td>
-  <div style="display:flex;gap:6px;">
-    ${
-      isAdmin
-        ? `<button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Editar</button>
-           <button class="btn btn-outline btn-sm" onclick="deleteProduct(${p.id})" style="color:var(--danger);border-color:var(--danger-soft);">🗑️</button>`
-        : '<span class="badge">Solo lectura</span>'
-    }
-  </div>
-</td>
+          <td>
+          <div style="display:flex;gap:6px;">
+            ${
+              activeStoreRole === 'admin'
+                ? `<button class="btn btn-outline btn-sm" onclick="editCategory(${cat.id})">✏️ Editar</button>
+                   <button class="btn btn-outline btn-sm" onclick="deleteCategory(${cat.id})" style="color:var(--danger);border-color:var(--danger-soft);">🗑️</button>`
+                : '<span class="badge">Solo lectura</span>'
+            }
+          </div>
+        </td>
       </tr>
     `);
   });
@@ -1008,13 +1008,13 @@ function renderInventoryTable() {
         <td><strong style="font-size:14px;">${p.stock}</strong> un.</td>
         <td style="color:var(--muted);">${p.min} un.</td>
         <td><span class="badge ${status.badge}">${status.text}</span></td>
-        <td>
+                      <td>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Editar</button>
             ${
-              isCajero
-                ? ''
-                : `<button class="btn btn-outline btn-sm" onclick="deleteProduct(${p.id})" style="color:var(--danger);border-color:var(--danger-soft);">🗑️</button>`
+              isAdmin
+                ? `<button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Editar</button>
+                   <button class="btn btn-outline btn-sm" onclick="deleteProduct(${p.id})" style="color:var(--danger);border-color:var(--danger-soft);">🗑️</button>`
+                : '<span class="badge">Solo lectura</span>'
             }
           </div>
         </td>
