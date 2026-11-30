@@ -2445,8 +2445,7 @@ window.openVoucherModal = function (orderId) {
   const actionsBox = $('viewerAdminActions');
   if (actionsBox) {
     actionsBox.innerHTML = '';
-    const isAdmin = currentRole === 'admin' || !document.body.classList.contains('is-cajero');
-    if (isAdmin && order.paymentStatus !== 'Confirmado') {
+const isAdmin = currentRole === 'admin';    if (isAdmin && order.paymentStatus !== 'Confirmado') {
       actionsBox.innerHTML = `
         <button type="button" class="btn btn-outline btn-sm" onclick="closeAllModals(); openRejectPaymentModal(${order.id});" style="color:var(--danger);border-color:#fecaca;">
           ❌ Rechazar Pago
