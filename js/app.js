@@ -310,8 +310,7 @@ if (browseStoresBtn) {
         showToast('¡Bodega registrada correctamente!');
 
       } catch (error) {
-  alert('Error al publicar la bodega: ' + error.code + ' - ' + error.message);
-}
+console.error('No se pudo publicar la bodega:', error);}
 
         storeMsg.textContent =
           'No se pudo crear la bodega: ' + error.message;
