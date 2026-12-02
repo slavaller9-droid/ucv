@@ -2489,6 +2489,8 @@ window.openClientOrderTracking = async function (orderId) {
     $('reuploadPreviewArea')?.classList.add('hidden');
     activeReuploadVoucher = null;
   }
+    $('modalClientOrderTracking')?.classList.remove('hidden');
+};
 
 window.handleReuploadVoucherChange = function (input) {
   const file = input.files && input.files[0];
@@ -2640,11 +2642,16 @@ function renderPaymentVerificationTable() {
   const methodFilter = $('verifMethodFilter')?.value || 'todos';
 
   const filtered = onlineOrders.filter((o) => {
-    const matchesSearch = (o.code + ' ' + o.customerName + ' ' + (o.customerPhone || '')).toLowerCase().includes(query);
-    const matchesStatus = statusFilter === 'todos' || o.paymentStatus === statusFilter;
-    const matchesMethod = methodFilter === 'todos' || o.paymentMethod.toLowerCase() === methodFilter.toLowerCase();
-    return matchesSearch && matchesStatus && matchesMethod;
-  });
+  if (String(o.paymentMethod || '').toLowerCase() === 'efectivo') {
+    return false;
+  }
+
+  const matchesSearch = (o.code + ' ' + o.customerName + ' ' + (o.customerPhone || '')).toLowerCase().includes(query);
+  const matchesStatus = statusFilter === 'todos' || o.paymentStatus === statusFilter;
+  const matchesMethod = methodFilter === 'todos' || o.paymentMethod.toLowerCase() === methodFilter.toLowerCase();
+
+  return matchesSearch && matchesStatus && matchesMethod;
+});
 
   tbody.innerHTML = '';
 
