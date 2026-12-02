@@ -2533,34 +2533,63 @@ window.handleReuploadVoucherChange = function (input) {
   reader.readAsDataURL(file);
 };
 
-window.submitReuploadedVoucher = function () {
+
+window.submitReuploadedVoucher = async function () {
   if (!activeReuploadVoucher || !activeTrackingOrderId) {
     alert('Por favor selecciona una imagen de comprobante.');
     return;
   }
 
-  const order = onlineOrders.find((o) => o.id === activeTrackingOrderId);
-  if (!order) return;
+  const order = onlineOrders.find(
+    (o) => String(o.id) === String(activeTrackingOrderId)
+  );
 
-  order.voucher = { ...activeReuploadVoucher };
-  order.paymentStatus = 'En revisión'; // Cambia estado a "En revisión"
+  if (!order) {
+    alert('No se encontró el pedido.');
+    return;
+  }
 
-  if (!order.verificationHistory) order.verificationHistory = [];
-  order.verificationHistory.push({
-    action: 'Comprobante Reemplazado',
-    timestamp: nowFormatted(),
-    adminName: `Cliente (${order.customerName})`,
-    notes: 'Nuevo comprobante subido por el cliente. Estado pasó a En revisión.'
-  });
+  const updatedVoucher = { ...activeReuploadVoucher };
+  const updatedHistory = [
+    ...(order.verificationHistory || []),
+    {
+      action: 'Comprobante Reemplazado',
+      timestamp: nowFormatted(),
+      adminName: `Cliente (${order.customerName})`,
+      notes: 'Nuevo comprobante subido por el cliente. Estado pasó a En revisión.'
+    }
+  ];
 
-  Storage.saveOnlineOrders(onlineOrders);
-  showToast('¡Comprobante enviado! El administrador reevaluará tu pago a la brevedad.');
+  try {
+    await getStoreCollection('pedidos')
+      .doc(String(order.id))
+      .update({
+        voucher: updatedVoucher,
+        paymentStatus: 'En revisión',
+        verificationHistory: updatedHistory
+      });
 
-  openClientOrderTracking(order.id);
-  renderPaymentVerificationTable();
-  renderOnlineOrdersTable();
-  updateDashboardStats();
+    order.voucher = updatedVoucher;
+    order.paymentStatus = 'En revisión';
+    order.verificationHistory = updatedHistory;
+
+    Storage.saveOnlineOrders(onlineOrders);
+
+    activeReuploadVoucher = null;
+
+    showToast('¡Comprobante enviado! El administrador reevaluará tu pago.');
+
+    openClientOrderTracking(order.id);
+    renderPaymentVerificationTable();
+    renderOnlineOrdersTable();
+    updateDashboardStats();
+
+  } catch (error) {
+    console.error('Error al reenviar el comprobante:', error);
+    alert('No se pudo enviar el comprobante a Firebase: ' + error.message);
+  }
 };
+
 
 window.openWhatsAppForCurrentTrackingOrder = function () {
   if (!activeTrackingOrderId) return;
