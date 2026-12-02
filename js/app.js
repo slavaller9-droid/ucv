@@ -507,6 +507,17 @@ if (myStoresList) {
           await loadStoreData(bodega.id);
           activeStoreRole = bodega.rol;
           currentRole = bodega.rol;
+          document.body.classList.toggle(
+  'is-cajero',
+  activeStoreRole === 'cajero'
+);
+
+if ($('sideRoleBadge')) {
+  $('sideRoleBadge').textContent =
+    activeStoreRole === 'cajero'
+      ? 'Panel Cajero'
+      : 'Panel Administrador';
+}
           $('loginPage')?.classList.add('hidden');
           $('app')?.classList.remove('hidden');
           $('clientStoreApp')?.classList.add('hidden');
