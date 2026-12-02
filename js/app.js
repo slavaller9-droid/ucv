@@ -2771,8 +2771,14 @@ window.openClientOrdersModal = async function () {
     });
 
   } catch (error) {
-    console.error('Error al cargar pedidos del cliente:', error);
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:red">No se pudieron cargar tus pedidos.</td></tr>';
+  console.error('Error al cargar Mis Pedidos:', error);
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="8" style="text-align:center;padding:24px;color:red">
+        No se pudieron cargar tus pedidos: ${error.message}
+      </td>
+    </tr>
+  `;
   }
 };
 
