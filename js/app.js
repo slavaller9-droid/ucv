@@ -2758,9 +2758,10 @@ window.openClientOrdersModal = async function () {
           <td><span class="badge ${ordClass}">${o.orderStatus}</span></td>
           <td>${o.deliveryType === 'delivery' ? '🛵 Domicilio' : '🏪 Recojo'}</td>
           <td>
-            <button class="btn btn-outline btn-sm" onclick="closeAllModals(); openClientOrderTracking(${o.id});">
-              🔍 Seguimiento
-            </button>
+           <button type="button" class="btn btn-outline btn-sm"
+  onclick="closeAllModals(); openClientOrderTracking('${o.id}');">
+  🔍 Seguimiento
+</button>
           </td>
         </tr>`
       );
