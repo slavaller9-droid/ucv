@@ -2264,9 +2264,11 @@ cashChange: cashChange,
         action: 'Creado',
         timestamp: orderDate,
         adminName: `Cliente (${name})`,
-        notes: activeVoucherFile
-          ? 'Pedido registrado con comprobante adjuntado'
-          : 'Pedido registrado, comprobante por adjuntar o enviar por WhatsApp'
+        notes: isCashPayment
+  ? 'Pedido registrado con pago en efectivo. Pendiente de cobro.'
+  : activeVoucherFile
+    ? 'Pedido registrado con comprobante adjuntado'
+    : 'Pedido registrado, comprobante por adjuntar o enviar por WhatsApp'
       }
     ]
   };
@@ -2293,7 +2295,12 @@ cashChange: cashChange,
     updateDashboardStats();
 
     openClientOrderTracking(newOrder.id);
-    showToast(`¡Pedido ${orderCode} registrado en Firebase! Pendiente de verificación.`);
+
+showToast(
+  isCashPayment
+    ? `¡Pedido ${orderCode} registrado! Pendiente de cobro.`
+    : `¡Pedido ${orderCode} registrado! Pendiente de verificación.`
+);
 
     console.log('Pedido guardado en Firebase:', newOrder);
 
