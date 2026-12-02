@@ -507,6 +507,25 @@ if (myStoresList) {
           await loadStoreData(bodega.id);
           activeStoreRole = bodega.rol;
           currentRole = bodega.rol;
+          const nombreUsuario = currentUser?.name || 'Usuario';
+
+if ($('sideUser')) {
+  $('sideUser').textContent = nombreUsuario;
+}
+
+if ($('avatar')) {
+  $('avatar').textContent = nombreUsuario
+    .split(' ')
+    .map(p => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+if ($('sideUserDesc')) {
+  $('sideUserDesc').textContent =
+    activeStoreRole === 'admin' ? 'Dueño / Admin' : 'Cajero';
+}
           document.body.classList.toggle(
   'is-cajero',
   activeStoreRole === 'cajero'
