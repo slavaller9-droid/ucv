@@ -2642,17 +2642,38 @@ window.openWhatsAppForCurrentTrackingOrder = function () {
   window.open(url, '_blank');
 };
 
-window.openClientOrdersModal = function () {
+
+window.openClientOrdersModal = async function () {
   const tbody = $('clientOrdersListTableBody');
   if (!tbody) return;
 
-  tbody.innerHTML = '';
+  const uid = auth.currentUser?.uid;
 
-  const clientOrders = onlineOrders.slice().reverse();
+  if (!uid || !activeStoreId) {
+    alert('Inicia sesión y selecciona una bodega para consultar tus pedidos.');
+    return;
+  }
 
-  if (!clientOrders.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted)">No has realizado pedidos aún.</td></tr>';
-  } else {
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px">Cargando tus pedidos...</td></tr>';
+
+  $('modalClientOrdersList')?.classList.remove('hidden');
+
+  try {
+    const snapshot = await getStoreCollection('pedidos')
+      .where('customerUid', '==', uid)
+      .get();
+
+    const clientOrders = snapshot.docs
+      .map(doc => doc.data())
+      .sort((a, b) => Number(b.id) - Number(a.id));
+
+    tbody.innerHTML = '';
+
+    if (!clientOrders.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted)">No has realizado pedidos aún.</td></tr>';
+      return;
+    }
+
     clientOrders.forEach((o) => {
       let payClass = 'b-pay-pendiente';
       if (o.paymentStatus === 'En revisión') payClass = 'b-pay-revision';
@@ -2684,9 +2705,11 @@ window.openClientOrdersModal = function () {
         </tr>`
       );
     });
-  }
 
-  $('modalClientOrdersList')?.classList.remove('hidden');
+  } catch (error) {
+    console.error('Error al cargar pedidos del cliente:', error);
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:red">No se pudieron cargar tus pedidos.</td></tr>';
+  }
 };
 
 // ==================== 5. MÓDULO VERIFICACIÓN DE PAGOS (ADMINISTRADOR) ====================
