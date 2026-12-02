@@ -1979,20 +1979,56 @@ window.selectOnlinePaymentMethod = function (methodName) {
   renderOnlinePaymentDetails(totalAmount);
 };
 
+
 function renderOnlinePaymentDetails(total) {
   const box = $('onlinePaymentDetailsBox');
   if (!box) return;
 
   paymentMethods = Storage.getPaymentMethods();
-  const activeList = Object.values(paymentMethods).filter((m) => m.active);
-  const method = activeList.find((m) => m.name.toLowerCase() === (onlineSelectedPaymentMethod || '').toLowerCase());
+  const activeList = Object.values(paymentMethods).filter(m => m.active);
+  const method = activeList.find(
+    m => m.name.toLowerCase() === (onlineSelectedPaymentMethod || '').toLowerCase()
+  );
 
   if (!method) {
     box.innerHTML = '';
+    $('voucherSection')?.classList.remove('hidden');
     return;
   }
 
   const formattedTotal = formatMoney(total);
+  const isCash = method.id === 'efectivo';
+
+  $('voucherSection')?.classList.toggle('hidden', isCash);
+
+  if (isCash) {
+    box.innerHTML = `
+      <div style="background:#fefce8;border:1px solid #fef08a;border-radius:14px;padding:16px;">
+        <div style="font-size:15px;font-weight:800;color:#854d0e;">💵 Pago en Efectivo</div>
+        <div style="margin:8px 0;"><b>Total de tu pedido:</b>
+          <strong style="font-size:19px;color:var(--primary);">${formattedTotal}</strong>
+        </div>
+        <p style="font-size:12.5px;color:#713f12;">
+          Pagarás al recibir tu pedido o al recogerlo en la bodega.
+          Indica con cuánto pagarás para calcular tu vuelto.
+        </p>
+        <label for="cashReceivedAmount" style="display:block;font-weight:700;margin-top:12px;">
+          ¿Con cuánto pagarás?
+        </label>
+        <input id="cashReceivedAmount" type="number" min="${total}" step="0.10"
+          placeholder="Ej. 10.00" oninput="updateCashChange()"
+          style="width:100%;margin-top:6px;padding:11px;border:1px solid #eab308;border-radius:9px;font-size:16px;">
+        <div style="margin-top:10px;background:#fff;border-radius:9px;padding:10px;">
+          <b>Tu vuelto:</b>
+          <strong id="cashChangeAmount" style="font-size:18px;color:#15803d;">S/ 0.00</strong>
+          <div id="cashChangeMessage" style="font-size:11.5px;color:#854d0e;margin-top:4px;">
+            Ingresa el monto con el que pagarás.
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   if (method.id === 'yape') {
     const qrContent = method.qrImage
@@ -2002,21 +2038,16 @@ function renderOnlinePaymentDetails(total) {
     box.innerHTML = `
       <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:14px;padding:16px;">
         <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
-          <div style="width:130px;height:130px;background:#ffffff;border-radius:12px;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            ${qrContent}
-          </div>
+          <div style="width:130px;height:130px;background:white;border-radius:12px;padding:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${qrContent}</div>
           <div style="flex:1;min-width:200px;font-size:13px;line-height:1.6;">
-            <div style="font-size:15px;font-weight:800;color:#6b21a8;margin-bottom:4px;">🟣 Pago por Yape</div>
-            <div><b>Titular de la cuenta:</b> ${method.owner || storeConfig.yapeOwner || 'José Pepe Morales'}</div>
-            <div><b>Número de celular asociado:</b> <span style="font-size:14px;font-weight:800;color:#6b21a8;letter-spacing:0.5px;">${method.phone || storeConfig.yapeNumber || '987 654 321'}</span></div>
-            <div style="margin-top:6px;background:#ffffff;border:1px solid #d8b4fe;border-radius:8px;padding:6px 10px;display:inline-block;">
-              <b>Monto exacto que debe pagar:</b> <strong style="color:var(--primary);font-size:16px;">${formattedTotal}</strong>
-            </div>
-            <p style="margin-top:8px;color:#7e22ce;font-size:12px;">${method.instructions || 'Escanea el código QR desde tu app Yape o transfiere al número celular indicado y adjunta la captura abajo.'}</p>
+            <div style="font-size:15px;font-weight:800;color:#6b21a8;">🟣 Pago por Yape</div>
+            <div><b>Titular:</b> ${method.owner || storeConfig.yapeOwner || 'José Pepe Morales'}</div>
+            <div><b>Celular:</b> ${method.phone || storeConfig.yapeNumber || '987 654 321'}</div>
+            <div style="margin-top:6px;"><b>Monto exacto:</b> <strong>${formattedTotal}</strong></div>
+            <p>${method.instructions || 'Escanea el QR o transfiere al número indicado.'}</p>
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
   } else if (method.id === 'plin') {
     const qrContent = method.qrImage
       ? `<img src="${method.qrImage}" alt="QR Plin" style="width:100%;height:100%;object-fit:contain;border-radius:10px;" />`
@@ -2025,60 +2056,56 @@ function renderOnlinePaymentDetails(total) {
     box.innerHTML = `
       <div style="background:#ecfeff;border:1px solid #a5f3fc;border-radius:14px;padding:16px;">
         <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
-          <div style="width:130px;height:130px;background:#ffffff;border-radius:12px;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            ${qrContent}
-          </div>
+          <div style="width:130px;height:130px;background:white;border-radius:12px;padding:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${qrContent}</div>
           <div style="flex:1;min-width:200px;font-size:13px;line-height:1.6;">
-            <div style="font-size:15px;font-weight:800;color:#0e7490;margin-bottom:4px;">🔵 Pago por Plin</div>
-            <div><b>Titular de la cuenta:</b> ${method.owner || storeConfig.plinOwner || 'José Pepe Morales'}</div>
-            <div><b>Número de celular asociado:</b> <span style="font-size:14px;font-weight:800;color:#0e7490;letter-spacing:0.5px;">${method.phone || storeConfig.plinNumber || '987 654 321'}</span></div>
-            <div style="margin-top:6px;background:#ffffff;border:1px solid #67e8f9;border-radius:8px;padding:6px 10px;display:inline-block;">
-              <b>Monto exacto que debe pagar:</b> <strong style="color:var(--primary);font-size:16px;">${formattedTotal}</strong>
-            </div>
-            <p style="margin-top:8px;color:#0e7490;font-size:12px;">${method.instructions || 'Escanea el código QR desde tu app Plin o transfiere al número indicado y adjunta la captura abajo.'}</p>
+            <div style="font-size:15px;font-weight:800;color:#0e7490;">🔵 Pago por Plin</div>
+            <div><b>Titular:</b> ${method.owner || storeConfig.plinOwner || 'José Pepe Morales'}</div>
+            <div><b>Celular:</b> ${method.phone || storeConfig.plinNumber || '987 654 321'}</div>
+            <div style="margin-top:6px;"><b>Monto exacto:</b> <strong>${formattedTotal}</strong></div>
+            <p>${method.instructions || 'Escanea el QR o transfiere al número indicado.'}</p>
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
   } else if (method.id === 'transferencia') {
-    const qrHtml = method.qrImage
-      ? `<div style="width:120px;height:120px;background:#ffffff;border-radius:10px;padding:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,0.05);"><img src="${method.qrImage}" alt="QR Banco" style="width:100%;height:100%;object-fit:contain;border-radius:8px;" /></div>`
-      : '';
-
     box.innerHTML = `
       <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:16px;">
-        <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
-          ${qrHtml}
-          <div style="flex:1;min-width:220px;font-size:13px;line-height:1.6;">
-            <div style="font-size:15px;font-weight:800;color:#166534;margin-bottom:4px;">🏦 Transferencia Bancaria</div>
-            <div><b>Nombre del banco:</b> <span style="font-weight:700;">${method.bankName || 'BCP (Banco de Crédito del Perú)'}</span></div>
-            <div><b>Titular de la cuenta:</b> ${method.owner || 'José Pepe Morales'}</div>
-            <div><b>Número de cuenta:</b> <span style="font-family:monospace;font-size:13.5px;font-weight:800;background:#ffffff;padding:2px 6px;border-radius:4px;border:1px solid #bbf7d0;">${method.accountNumber || '191-98765432-0-88'}</span></div>
-            <div><b>Código de cuenta interbancario (CCI):</b> <span style="font-family:monospace;font-size:13px;font-weight:700;background:#ffffff;padding:2px 6px;border-radius:4px;border:1px solid #bbf7d0;">${method.cci || '002-191-009876543208-88'}</span></div>
-            <div style="margin-top:6px;background:#ffffff;border:1px solid #86efac;border-radius:8px;padding:6px 10px;display:inline-block;">
-              <b>Monto exacto que debe pagar:</b> <strong style="color:var(--primary);font-size:16px;">${formattedTotal}</strong>
-            </div>
-            <p style="margin-top:8px;color:#15803d;font-size:12px;">${method.instructions || 'Transfiere desde tu banca por internet y adjunta la captura o constancia digital.'}</p>
-          </div>
-        </div>
-      </div>
-    `;
-  } else if (method.id === 'efectivo') {
-    box.innerHTML = `
-      <div style="background:#fefce8;border:1px solid #fef08a;border-radius:14px;padding:16px;">
-        <div style="display:flex;gap:14px;align-items:center;">
-          <span style="font-size:36px;">💵</span>
-          <div style="flex:1;font-size:13px;line-height:1.5;">
-            <div style="font-size:15px;font-weight:800;color:#854d0e;margin-bottom:2px;">💵 Pago en Efectivo</div>
-            <div style="margin-bottom:4px;"><b>Monto total a pagar:</b> <strong style="color:var(--primary);font-size:16px;">${formattedTotal}</strong></div>
-            <p style="color:#713f12;font-size:12.5px;">${method.instructions || 'Pagas en efectivo al momento de recibir tu entrega a domicilio o directamente en nuestro mostrador.'}</p>
-            <div style="font-size:11.5px;color:#a16207;margin-top:4px;">* Ten listo el monto exacto o indica con cuánto pagarás para que el repartidor lleve tu vuelto.</div>
-          </div>
-        </div>
-      </div>
-    `;
+        <div style="font-size:15px;font-weight:800;color:#166534;">🏦 Transferencia Bancaria</div>
+        <div><b>Banco:</b> ${method.bankName || 'BCP'}</div>
+        <div><b>Titular:</b> ${method.owner || 'José Pepe Morales'}</div>
+        <div><b>Número de cuenta:</b> ${method.accountNumber || '191-98765432-0-88'}</div>
+        <div><b>CCI:</b> ${method.cci || '002-191-009876543208-88'}</div>
+        <div style="margin-top:8px;"><b>Monto exacto:</b> <strong>${formattedTotal}</strong></div>
+        <p>${method.instructions || 'Realiza la transferencia y adjunta tu comprobante.'}</p>
+      </div>`;
   }
 }
+
+window.updateCashChange = function () {
+  const input = $('cashReceivedAmount');
+  const changeLabel = $('cashChangeAmount');
+  const message = $('cashChangeMessage');
+  if (!input || !changeLabel) return;
+
+  const total = onlineCart.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+  const received = Number(input.value);
+
+  if (!input.value || !Number.isFinite(received)) {
+    changeLabel.textContent = 'S/ 0.00';
+    if (message) message.textContent = 'Ingresa el monto con el que pagarás.';
+    return;
+  }
+
+  const change = Math.max(0, received - total);
+  changeLabel.textContent = formatMoney(change);
+
+  if (received < total) {
+    if (message) message.textContent = 'El monto ingresado no cubre el total de tu pedido.';
+  } else if (message) {
+    message.textContent = received === total
+      ? '¡Pagarás con el monto exacto!'
+      : '¡Listo! Este será el vuelto que deberá llevar el repartidor.';
+  }
+};
 
 window.handleClientVoucherSelect = function (input) {
   const file = input.files && input.files[0];
@@ -2159,6 +2186,41 @@ window.processOnlineCheckout = async function () {
     $('onlineCustAddress')?.focus();
     return;
   }
+    paymentMethods = Storage.getPaymentMethods();
+
+  const selectedMethod = Object.values(paymentMethods).find(
+    m => m.name.toLowerCase() === (onlineSelectedPaymentMethod || '').toLowerCase()
+  );
+
+  if (!selectedMethod) {
+    alert('Selecciona un método de pago válido.');
+    return;
+  }
+
+  const isCashPayment = selectedMethod.id === 'efectivo';
+
+  let cashReceived = null;
+  let cashChange = null;
+
+  if (isCashPayment) {
+    cashReceived = Number($('cashReceivedAmount')?.value);
+
+    const currentTotal = onlineCart.reduce(
+      (sum, item) => sum + Number(item.subtotal || 0), 0
+    );
+
+    if (!Number.isFinite(cashReceived) || cashReceived < currentTotal) {
+      alert('Ingresa un monto válido que cubra el total de tu compra.');
+      $('cashReceivedAmount')?.focus();
+      return;
+    }
+
+    cashChange = Math.round((cashReceived - currentTotal) * 100) / 100;
+  } else if (!activeVoucherFile || !activeVoucherFile.image) {
+    alert('Debes adjuntar el comprobante de tu pago antes de enviar el pedido.');
+    $('voucherSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
 
   for (const item of onlineCart) {
     const prod = products.find(p => String(p.id) === String(item.id));
@@ -2187,8 +2249,10 @@ window.processOnlineCheckout = async function () {
     deliveryType: currentDeliveryMethod,
     deliveryAddress: fullAddress,
     date: orderDate,
-    paymentMethod: onlineSelectedPaymentMethod,
-    paymentStatus: 'Pendiente de verificación',
+   paymentMethod: onlineSelectedPaymentMethod,
+paymentStatus: isCashPayment ? 'Pendiente de cobro' : 'Pendiente de verificación',
+cashReceived: cashReceived,
+cashChange: cashChange,
     orderStatus: 'Pendiente',
     deliveryStatus: 'Pendiente',
     items: [...onlineCart],
@@ -2330,39 +2394,57 @@ window.openClientOrderTracking = async function (orderId) {
     }
   }
 
-  // Mensaje explicativo del estado
+  
+  // Mensaje explicativo según el método y estado de pago
   const infoMsg = $('trackPaymentInfoMsg');
+  const isCashOrder = String(order.paymentMethod || '').toLowerCase() === 'efectivo';
+
   if (infoMsg) {
-    if (order.paymentStatus === 'Confirmado') {
+    if (isCashOrder) {
+      infoMsg.innerHTML = `
+        <div style="color:#854d0e;font-weight:700;">💵 Pago en efectivo pendiente de cobro</div>
+        <div style="margin-top:6px;color:#713f12;">
+          Pagarás al recibir tu pedido o al recogerlo en la bodega.
+        </div>
+        <div style="margin-top:8px;background:#fff;border-radius:9px;padding:10px;">
+          <div>Total: <b>${formatMoney(order.total)}</b></div>
+          <div>Entregarás: <b>${formatMoney(order.cashReceived || order.total)}</b></div>
+          <div style="color:#15803d;">Vuelto: <b>${formatMoney(order.cashChange || 0)}</b></div>
+        </div>
+      `;
+      infoMsg.style.background = '#fefce8';
+      infoMsg.style.borderColor = '#fef08a';
+    } else if (order.paymentStatus === 'Confirmado') {
       infoMsg.innerHTML = `
         <div style="color:#166534;font-weight:700;">✅ ¡Tu pago ha sido verificado y confirmado!</div>
-        <div style="color:#15803d;margin-top:4px;">Tu compra ha sido procesada, el inventario ha sido reservado y tu pedido se encuentra en proceso.</div>
+        <div style="color:#15803d;margin-top:4px;">Tu compra ha sido procesada y tu pedido se encuentra en proceso.</div>
       `;
       infoMsg.style.background = '#f0fdf4';
       infoMsg.style.borderColor = '#bbf7d0';
     } else if (order.paymentStatus === 'Rechazado') {
       infoMsg.innerHTML = `
-        <div style="color:#991b1b;font-weight:700;">❌ Pago no aprobado por el administrador</div>
-        <div style="color:#b91c1c;margin-top:4px;">Por favor lee el motivo indicado arriba y adjunta un comprobante corregido para que el administrador reevalúe tu pago.</div>
+        <div style="color:#991b1b;font-weight:700;">❌ Pago no aprobado</div>
+        <div style="color:#b91c1c;margin-top:4px;">Revisa el motivo y adjunta un comprobante corregido.</div>
       `;
       infoMsg.style.background = '#fef2f2';
       infoMsg.style.borderColor = '#fecaca';
     } else if (order.paymentStatus === 'En revisión') {
       infoMsg.innerHTML = `
-        <div style="color:#9a3412;font-weight:700;">⏳ Nuevo comprobante en revisión</div>
-        <div style="color:#c2410c;margin-top:4px;">El administrador está verificando tu nuevo comprobante. Se confirmará apenas se valide en cuenta.</div>
+        <div style="color:#9a3412;font-weight:700;">⏳ Comprobante en revisión</div>
+        <div style="color:#c2410c;margin-top:4px;">El administrador está verificando tu comprobante.</div>
       `;
       infoMsg.style.background = '#fff7ed';
       infoMsg.style.borderColor = '#ffedd5';
     } else {
       infoMsg.innerHTML = `
         <div style="color:#1e40af;font-weight:700;">ℹ️ Pendiente de verificación</div>
-        <div style="color:#1d4ed8;margin-top:4px;">El administrador verificará el abono de <b>${formatMoney(order.total)}</b> en su cuenta bancaria. Recuerda adjuntar tu captura o enviarla por WhatsApp.</div>
+        <div style="color:#1d4ed8;margin-top:4px;">El administrador verificará el abono de <b>${formatMoney(order.total)}</b> en su cuenta bancaria.</div>
       `;
       infoMsg.style.background = '#eff6ff';
       infoMsg.style.borderColor = '#bfdbfe';
     }
   }
+
 
   // Visualización de comprobante
   const voucherArea = $('trackVoucherDisplayArea');
@@ -2390,18 +2472,23 @@ window.openClientOrderTracking = async function (orderId) {
   }
 
   // Permitir subir / reemplazar comprobante si no está confirmado
-  const replaceArea = $('trackReplaceVoucherArea');
+   const replaceArea = $('trackReplaceVoucherArea');
+  const voucherSection = $('trackVoucherSection');
+
+  if (voucherSection) {
+    voucherSection.classList.toggle('hidden', isCashOrder);
+  }
+
   if (replaceArea) {
-    const canUpload = order.paymentStatus !== 'Confirmado';
+    const canUpload = !isCashOrder && order.paymentStatus !== 'Confirmado';
     replaceArea.classList.toggle('hidden', !canUpload);
+
     const reInput = $('reuploadVoucherInput');
     if (reInput) reInput.value = '';
+
     $('reuploadPreviewArea')?.classList.add('hidden');
     activeReuploadVoucher = null;
   }
-
-  $('modalClientOrderTracking')?.classList.remove('hidden');
-};
 
 window.handleReuploadVoucherChange = function (input) {
   const file = input.files && input.files[0];
