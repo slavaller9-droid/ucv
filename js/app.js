@@ -2708,8 +2708,10 @@ window.openWhatsAppForCurrentTrackingOrder = function () {
 
 window.openClientOrdersModal = async function () {
   const tbody = $('clientOrdersListTableBody');
-  if (!tbody) return;
-
+if (!tbody) {
+  alert('No se encontró la tabla de Mis Pedidos. Revisa el HTML.');
+  return;
+}
   const uid = auth.currentUser?.uid;
 
   if (!uid || !activeStoreId) {
