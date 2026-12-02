@@ -2137,6 +2137,9 @@ window.updateCashChange = function () {
   }
 };
 
+function formatFileSize(bytes) {
+  return (bytes / 1024).toFixed(1) + ' KB';
+}
 
 async function compressVoucherImage(file) {
   const imageUrl = URL.createObjectURL(file);
