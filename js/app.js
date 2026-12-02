@@ -446,7 +446,7 @@ if (user.email && user.emailVerified) {
   }
 }
 
-
+      const misBodegas = [];
 for (const doc of membresiasSnapshot.docs) {
   const m = doc.data();
   const bodegaDoc = await db.collection('bodegas').doc(m.bodegaId).get();
