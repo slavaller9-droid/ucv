@@ -173,6 +173,80 @@ function initAuth() {
     });
   }
 
+  // Explorar bodegas públicas
+const browseStoresBtn = $('browseStoresBtn');
+
+if (browseStoresBtn) {
+  browseStoresBtn.addEventListener('click', async () => {
+    const list = $('publicStoresList');
+    list.textContent = 'Cargando bodegas...';
+
+    try {
+      const snapshot = await db.collection('bodegasPublicas')
+        .where('estado', '==', 'activa')
+        .get();
+
+      list.innerHTML = '<h3>🏪 Bodegas disponibles</h3>';
+
+      if (snapshot.empty) {
+        list.textContent = 'Todavía no hay bodegas disponibles.';
+        return;
+      }
+
+      snapshot.forEach(doc => {
+        const bodega = doc.data();
+        const card = document.createElement('div');
+        card.style.cssText =
+          'padding:16px;margin:12px 0;border:1px solid #ddd;border-radius:12px;';
+
+        const nombre = document.createElement('h3');
+        nombre.textContent = '🏪 ' + bodega.nombre;
+
+        const direccion = document.createElement('p');
+        direccion.textContent = bodega.direccion || 'Sin dirección';
+
+        const entrar = document.createElement('button');
+        entrar.className = 'login-btn';
+        entrar.textContent = 'Ver productos';
+
+        entrar.onclick = async () => {
+          try {
+            entrar.disabled = true;
+            entrar.textContent = 'Cargando...';
+
+            const productos = await db.collection('productosPublicos')
+              .where('bodegaId', '==', doc.id)
+              .get();
+
+            activeStoreId = doc.id;
+            window.publicProducts = productos.docs.map(p => ({
+              id: p.data().productoId,
+              ...p.data()
+            }));
+
+            $('loginPage')?.classList.add('hidden');
+            $('clientStoreApp')?.classList.remove('hidden');
+            accountSetup?.classList.add('hidden');
+
+            renderClientProducts();
+            renderClientCartUI();
+          } catch (error) {
+            alert('Error: ' + error.message);
+            entrar.disabled = false;
+            entrar.textContent = 'Ver productos';
+          }
+        };
+
+        card.append(nombre, direccion, entrar);
+        list.appendChild(card);
+      });
+
+    } catch (error) {
+      list.textContent = 'Error al cargar bodegas: ' + error.message;
+    }
+  });
+}
+  
   if (saveStoreBtn) {
     saveStoreBtn.addEventListener('click', async () => {
       const user = auth.currentUser;
