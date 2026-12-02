@@ -926,7 +926,7 @@
                 <thead>
                   <tr>
                     <th>Nombre</th>
-                    <th>Usuario</th>
+                    <th>Correo de Google</th>
                     <th>Rol</th>
                     <th>Celular / WhatsApp</th>
                     <th>Email</th>
@@ -1711,28 +1711,38 @@
         <button class="close" data-close-modal onclick="closeAllModals()">×</button>
       </div>
       <form id="cashierForm">
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="cashierName">Nombre Completo del Cajero *</label>
-            <input type="text" id="cashierName" required placeholder="Ej. Ana Lucía Salas" />
-          </div>
-          <div class="form-group">
-            <label for="cashierUser">Nombre de Usuario *</label>
-            <input type="text" id="cashierUser" required placeholder="Ej. cajero2" autocomplete="username" />
-          </div>
-          <div class="form-group">
-            <label for="cashierPass">Contraseña *</label>
-            <input type="password" id="cashierPass" required placeholder="Mínimo 3 caracteres" autocomplete="new-password" />
-          </div>
-          <div class="form-group full">
-            <label for="cashierPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="cashierPhone" required placeholder="Ej. 988223344" />
-          </div>
-          <div class="form-group full">
-            <label for="cashierEmail">Correo Electrónico (opcional)</label>
-            <input type="email" id="cashierEmail" placeholder="Ej. ana.cajera@bodegacontrol.pe" />
-          </div>
-        </div>
+      
+<div class="form-grid">
+  <div class="form-group full">
+    <label for="cashierName">Nombre Completo del Cajero *</label>
+    <input
+      type="text"
+      id="cashierName"
+      required
+      placeholder="Ej. Ana Lucía Salas"
+    />
+  </div>
+
+  <div class="form-group full">
+    <label for="cashierEmail">Correo de Google del Cajero *</label>
+    <input
+      type="email"
+      id="cashierEmail"
+      required
+      placeholder="Ej. ana@gmail.com"
+    />
+  </div>
+
+  <div class="form-group full">
+    <label for="cashierPhone">Celular / WhatsApp *</label>
+    <input
+      type="tel"
+      id="cashierPhone"
+      required
+      placeholder="Ej. 988223344"
+    />
+  </div>
+</div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" data-close-modal onclick="closeAllModals()">Cancelar</button>
           <button type="submit" class="btn btn-primary">Crear Cuenta de Cajero</button>
