@@ -146,6 +146,9 @@ function initDateDisplay() {
   if (el) el.textContent = str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+function nowFormatted() {
+  return new Date().toLocaleString('es-PE');
+}
 
 // ==================== AUTENTICACIÓN CON GOOGLE ====================
 
