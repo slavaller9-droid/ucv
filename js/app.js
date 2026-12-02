@@ -397,6 +397,34 @@ if ($('clientUserNameText')) {
   $('clientUserNameText').textContent = googleName;
 }
 
+// ==================== RECLAMAR INVITACIONES DE CAJERO ====================
+if (user.email && user.emailVerified) {
+  const correoGoogle = user.email.trim().toLowerCase();
+
+  const invitaciones = await db.collection('invitacionesCajeros')
+    .where('correo', '==', correoGoogle)
+    .where('estado', '==', 'pendiente')
+    .get();
+
+  for (const invitacionDoc of invitaciones.docs) {
+    const invitacion = invitacionDoc.data();
+
+    const membresiaRef = db.collection('membresias')
+      .doc(`${invitacion.bodegaId}_${user.uid}`);
+
+    const membresiaExistente = await membresiaRef.get();
+
+    if (!membresiaExistente.exists) {
+      await membresiaRef.set({
+        usuarioUid: user.uid,
+        bodegaId: invitacion.bodegaId,
+        rol: 'cajero',
+        estado: 'activo',
+        fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+  }
+}
       
 // Buscar las bodegas a las que pertenece el usuario
 // Cargar las bodegas del usuario
@@ -4012,42 +4040,65 @@ function renderSalesBars() {
 // ==================== GESTIÓN DE USUARIOS Y CAJEROS ====================
 function initUsersModule() {
   const cashierForm = $('cashierForm');
-  if (cashierForm) {
-    cashierForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = $('cashierName').value.trim();
-      const username = $('cashierUser').value.trim().toLowerCase();
-      const password = $('cashierPass').value.trim();
-      const phone = $('cashierPhone').value.trim();
-      const email = $('cashierEmail').value.trim();
 
-      if (!name || !username || !password) {
-        alert('Por favor completa todos los campos requeridos para el cajero.');
-        return;
+  if (!cashierForm) return;
+
+  cashierForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name = $('cashierName')?.value.trim();
+    const email = $('cashierEmail')?.value.trim().toLowerCase();
+    const phone = $('cashierPhone')?.value.trim();
+
+    if (!name || !email || !phone) {
+      alert('Completa todos los campos del cajero.');
+      return;
+    }
+
+    if (!auth.currentUser || !activeStoreId || activeStoreRole !== 'admin') {
+      alert('Solo el administrador de una bodega puede autorizar cajeros.');
+      return;
+    }
+
+    const submitButton = cashierForm.querySelector('button[type="submit"]');
+
+    try {
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Guardando...';
       }
 
-      if (users.some((u) => u.username.toLowerCase() === username)) {
-        alert(`El nombre de usuario "${username}" ya existe.`);
-        return;
-      }
+      const invitationId = `${activeStoreId}_${email}`;
 
-      users.push({
-        id: Date.now(),
-        name,
-        username,
-        password,
-        role: 'cajero',
-        roleLabel: 'Cajero',
-        phone,
-        email: email || `${username}@bodegacontrol.pe`
-      });
+      await db.collection('invitacionesCajeros')
+        .doc(invitationId)
+        .set({
+          bodegaId: activeStoreId,
+          correo: email,
+          nombre: name,
+          telefono: phone,
+          rol: 'cajero',
+          estado: 'pendiente',
+          fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+        });
 
-      Storage.saveUsers(users);
+      cashierForm.reset();
       closeAllModals();
-      renderUsersTable();
-      showToast(`Cuenta de cajero para "${name}" creada exitosamente.`);
-    });
-  }
+
+      showToast(`Autorización creada para ${name}.`);
+
+    } catch (error) {
+      console.error('Error al autorizar cajero:', error);
+      alert(
+        'No se pudo crear la autorización. Comprueba que el correo no tenga una invitación previa y que tengas permisos de administrador.'
+      );
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Crear Cuenta de Cajero';
+      }
+    }
+  });
 }
 
 function renderUsersTable() {
