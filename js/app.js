@@ -383,12 +383,19 @@ activeStoreId = null;
           firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      currentUser = {
-        uid: user.uid,
-        name: user.displayName || 'Usuario',
-        email: user.email || '',
-        photo: user.photoURL || ''
-      };
+     const googleName =
+  user.displayName || user.email?.split('@')[0] || 'Cliente';
+
+currentUser = {
+  uid: user.uid,
+  name: googleName,
+  email: user.email || '',
+  photo: user.photoURL || ''
+};
+
+if ($('clientUserNameText')) {
+  $('clientUserNameText').textContent = googleName;
+}
 
       
 // Buscar las bodegas a las que pertenece el usuario
@@ -2130,42 +2137,85 @@ window.updateCashChange = function () {
   }
 };
 
-window.handleClientVoucherSelect = function (input) {
-  const file = input.files && input.files[0];
+
+async function compressVoucherImage(file) {
+  const imageUrl = URL.createObjectURL(file);
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = imageUrl;
+    });
+
+    const scale = Math.min(1, 1100 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    let quality = 0.78;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+    while (dataUrl.length > 500000 && quality > 0.35) {
+      quality -= 0.08;
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+
+    if (dataUrl.length > 500000) {
+      throw new Error('La imagen sigue siendo demasiado pesada.');
+    }
+
+    return {
+      image: dataUrl,
+      fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+      fileSize: formatFileSize(Math.ceil(dataUrl.length * 0.75)),
+      uploadedAt: nowFormatted()
+    };
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
+window.handleClientVoucherSelect = async function (input) {
+  const file = input.files?.[0];
   if (!file) return;
 
-  const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-  if (!validTypes.includes(file.type)) {
-    alert('Formato no válido. Solo se admiten imágenes JPG, JPEG, PNG o WEBP.');
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
+    alert('Solo se admiten imágenes JPG, PNG o WEBP.');
     input.value = '';
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    alert('La imagen seleccionada supera el límite máximo de 5 MB. Por favor sube una captura más ligera.');
+    alert('La imagen supera el límite de 5 MB.');
     input.value = '';
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const dataUrl = e.target.result;
-    activeVoucherFile = {
-      image: dataUrl,
-      fileName: file.name,
-      fileSize: formatFileSize(file.size),
-      uploadedAt: nowFormatted()
-    };
+  try {
+    activeVoucherFile = await compressVoucherImage(file);
 
-    if ($('voucherSelectedImg')) $('voucherSelectedImg').src = dataUrl;
-    if ($('voucherSelectedName')) $('voucherSelectedName').textContent = file.name;
-    if ($('voucherSelectedSize')) $('voucherSelectedSize').textContent = formatFileSize(file.size);
+    $('voucherSelectedImg').src = activeVoucherFile.image;
+    $('voucherSelectedName').textContent = activeVoucherFile.fileName;
+    $('voucherSelectedSize').textContent = activeVoucherFile.fileSize;
 
     $('voucherSelectedPreview')?.classList.remove('hidden');
     $('voucherDropzoneContent')?.classList.add('hidden');
-    showToast('Comprobante adjuntado correctamente.');
-  };
-  reader.readAsDataURL(file);
+
+    showToast('Comprobante adjuntado y optimizado correctamente.');
+  } catch (error) {
+    console.error('Error al procesar comprobante:', error);
+    activeVoucherFile = null;
+    input.value = '';
+    alert('No se pudo procesar la imagen. Intenta con otra captura.');
+  }
 };
 
 window.clearSelectedVoucher = function () {
@@ -2348,35 +2398,43 @@ window.openClientOrderTracking = async function (orderId) {
     return;
   }
 
-  let order = onlineOrders.find(
-    o => String(o.id) === String(orderId)
-  );
+
+let order;
 
   try {
-    if (!order) {
-      const snapshot = await getStoreCollection('pedidos')
-        .doc(String(orderId))
-        .get();
+    const snapshot = await getStoreCollection('pedidos')
+      .doc(String(orderId))
+      .get();
 
-      if (!snapshot.exists) {
-        alert('No se encontró el pedido.');
-        return;
-      }
-
-      order = snapshot.data();
+    if (!snapshot.exists) {
+      alert('No se encontró el pedido.');
+      return;
     }
+
+    order = snapshot.data();
 
     if (order.customerUid !== uid) {
       alert('No tienes permiso para consultar este pedido.');
       return;
     }
 
+    order.id = order.id || snapshot.id;
+
+    const existingIndex = onlineOrders.findIndex(
+      o => String(o.id) === String(order.id)
+    );
+
+    if (existingIndex >= 0) {
+      onlineOrders[existingIndex] = order;
+    } else {
+      onlineOrders.push(order);
+    }
+
   } catch (error) {
     console.error('Error al consultar pedido:', error);
-    alert('No se pudo cargar el seguimiento del pedido.');
+    alert('No se pudo cargar el seguimiento: ' + error.message);
     return;
   }
-
 
   activeTrackingOrderId = order.id;
 
@@ -2526,40 +2584,42 @@ window.openClientOrderTracking = async function (orderId) {
     $('modalClientOrderTracking')?.classList.remove('hidden');
 };
 
-window.handleReuploadVoucherChange = function (input) {
-  const file = input.files && input.files[0];
+
+window.handleReuploadVoucherChange = async function (input) {
+  const file = input.files?.[0];
   if (!file) return;
 
-  const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-  if (!validTypes.includes(file.type)) {
-    alert('Formato no válido. Solo se admiten imágenes JPG, JPEG, PNG o WEBP.');
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
+    alert('Solo se admiten imágenes JPG, PNG o WEBP.');
     input.value = '';
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    alert('La imagen seleccionada supera el límite máximo de 5 MB.');
+    alert('La imagen supera el límite de 5 MB.');
     input.value = '';
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const dataUrl = e.target.result;
-    activeReuploadVoucher = {
-      image: dataUrl,
-      fileName: file.name,
-      fileSize: formatFileSize(file.size),
-      uploadedAt: nowFormatted()
-    };
+  try {
+    activeReuploadVoucher = await compressVoucherImage(file);
 
-    if ($('reuploadPreviewImg')) $('reuploadPreviewImg').src = dataUrl;
-    if ($('reuploadFileName')) $('reuploadFileName').textContent = file.name;
+    if ($('reuploadPreviewImg')) {
+      $('reuploadPreviewImg').src = activeReuploadVoucher.image;
+    }
+
+    if ($('reuploadFileName')) {
+      $('reuploadFileName').textContent = activeReuploadVoucher.fileName;
+    }
+
     $('reuploadPreviewArea')?.classList.remove('hidden');
-  };
-  reader.readAsDataURL(file);
+  } catch (error) {
+    console.error('Error al procesar comprobante:', error);
+    activeReuploadVoucher = null;
+    input.value = '';
+    alert('No se pudo procesar la imagen.');
+  }
 };
-
 
 window.submitReuploadedVoucher = async function () {
   if (!activeReuploadVoucher || !activeTrackingOrderId) {
