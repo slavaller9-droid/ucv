@@ -1514,23 +1514,51 @@
       </div>
 
       <!-- Comprobante Adjunto y Reemplazo de Comprobante -->
-      <div style="border-top:1px solid var(--line-light);padding-top:14px;">
-        <div style="font-weight:800;font-size:13.5px;margin-bottom:10px;">Comprobante de Pago:</div>
-        
-<div id="trackVoucherSection" style="border-top:1px solid var(--line-light);padding-top:14px;">
+      <div id="trackVoucherSection" style="border-top:1px solid var(--line-light);padding-top:14px;">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:10px;">
+          Comprobante de Pago:
+        </div>
 
-        <!-- Formulario para Subir o Reemplazar Comprobante (Habilitado si fue rechazado o si no tenía) -->
-  <div id="trackVoucherDisplayArea"></div>
+        <!-- Comprobante adjuntado -->
+        <div id="trackVoucherDisplayArea"></div>
+
+        <!-- Formulario para subir o reemplazar comprobante -->
         <div id="trackReplaceVoucherArea" class="hidden" style="margin-top:14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:14px;">
-          <strong style="font-size:12.5px;display:block;margin-bottom:6px;">📤 Subir o Reemplazar Comprobante:</strong>
-          <input type="file" id="reuploadVoucherInput" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="handleReuploadVoucherChange(this)" style="font-size:12px;" />
+          <strong style="font-size:12.5px;display:block;margin-bottom:6px;">
+            📤 Subir o Reemplazar Comprobante:
+          </strong>
+
+          <input
+            type="file"
+            id="reuploadVoucherInput"
+            accept="image/png,image/jpeg,image/jpg,image/webp"
+            onchange="handleReuploadVoucherChange(this)"
+            style="font-size:12px;"
+          />
+
           <div id="reuploadPreviewArea" class="hidden" style="margin-top:10px;display:flex;align-items:center;gap:10px;">
-            <img id="reuploadPreviewImg" style="width:44px;height:44px;border-radius:8px;object-fit:cover;" alt="Preview" />
-            <span id="reuploadFileName" style="font-size:12px;color:var(--muted);">nuevo_comprobante.jpg</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick="submitReuploadedVoucher()">Enviar Nuevo Comprobante</button>
+            <img
+              id="reuploadPreviewImg"
+              style="width:44px;height:44px;border-radius:8px;object-fit:cover;"
+              alt="Preview"
+            />
+
+            <span id="reuploadFileName" style="font-size:12px;color:var(--muted);">
+              nuevo_comprobante.jpg
+            </span>
+
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="submitReuploadedVoucher()"
+            >
+              Enviar Nuevo Comprobante
+            </button>
           </div>
         </div>
       </div>
+
+
 
       <!-- Botones de Acción del Cliente (Sin botón de auto-aprobación) -->
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px;">
