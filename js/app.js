@@ -397,6 +397,13 @@ if ($('clientUserNameText')) {
   $('clientUserNameText').textContent = googleName;
 }
 
+
+// Buscar las membresías actuales del usuario
+let membresiasSnapshot = await db.collection('membresias')
+  .where('usuarioUid', '==', user.uid)
+  .where('estado', '==', 'activo')
+  .get();
+
 // ==================== RECLAMAR INVITACIONES DE CAJERO ====================
 if (user.email && user.emailVerified) {
   const correoGoogle = user.email.trim().toLowerCase();
@@ -406,34 +413,39 @@ if (user.email && user.emailVerified) {
     .where('estado', '==', 'pendiente')
     .get();
 
+  let nuevaMembresia = false;
+
   for (const invitacionDoc of invitaciones.docs) {
     const invitacion = invitacionDoc.data();
 
-    const membresiaRef = db.collection('membresias')
-      .doc(`${invitacion.bodegaId}_${user.uid}`);
+    const yaTieneAcceso = membresiasSnapshot.docs.some(
+      doc => doc.data().bodegaId === invitacion.bodegaId
+    );
 
-    const membresiaExistente = await membresiaRef.get();
+    if (!yaTieneAcceso) {
+      await db.collection('membresias')
+        .doc(`${invitacion.bodegaId}_${user.uid}`)
+        .set({
+          usuarioUid: user.uid,
+          bodegaId: invitacion.bodegaId,
+          rol: 'cajero',
+          estado: 'activo',
+          fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+        });
 
-    if (!membresiaExistente.exists) {
-      await membresiaRef.set({
-        usuarioUid: user.uid,
-        bodegaId: invitacion.bodegaId,
-        rol: 'cajero',
-        estado: 'activo',
-        fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      nuevaMembresia = true;
     }
   }
-}
-      
-// Buscar las bodegas a las que pertenece el usuario
-// Cargar las bodegas del usuario
-const membresiasSnapshot = await db.collection('membresias')
-  .where('usuarioUid', '==', user.uid)
-  .where('estado', '==', 'activo')
-  .get();
 
-const misBodegas = [];
+  // Actualizar la lista si se reclamó una invitación
+  if (nuevaMembresia) {
+    membresiasSnapshot = await db.collection('membresias')
+      .where('usuarioUid', '==', user.uid)
+      .where('estado', '==', 'activo')
+      .get();
+  }
+}
+
 
 for (const doc of membresiasSnapshot.docs) {
   const m = doc.data();
