@@ -309,8 +309,8 @@ if (browseStoresBtn) {
         saveStoreBtn.textContent = 'Bodega creada';
         showToast('¡Bodega registrada correctamente!');
 
-      } catch (error) {
-console.error('No se pudo publicar la bodega:', error);}
+            } catch (error) {
+        console.error('Error al crear bodega:', error);
 
         storeMsg.textContent =
           'No se pudo crear la bodega: ' + error.message;
