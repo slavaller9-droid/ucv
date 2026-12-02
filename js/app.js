@@ -405,7 +405,26 @@ for (const doc of membresiasSnapshot.docs) {
   const bodegaDoc = await db.collection('bodegas').doc(m.bodegaId).get();
 
   if (bodegaDoc.exists) {
-    misBodegas.push({
+
+  // Publicar automáticamente las bodegas de sus administradores
+  if (m.rol === 'admin') {
+    try {
+      const publicRef = db.collection('bodegasPublicas').doc(m.bodegaId);
+      const publicDoc = await publicRef.get();
+
+      if (!publicDoc.exists) {
+        await publicRef.set({
+          nombre: bodegaDoc.data().nombre,
+          direccion: bodegaDoc.data().direccion || '',
+          estado: 'activa'
+        });
+      }
+    } catch (error) {
+      console.error('No se pudo publicar la bodega:', error);
+    }
+  }
+
+  misBodegas.push({
       id: bodegaDoc.id,
       ...bodegaDoc.data(),
       rol: m.rol
