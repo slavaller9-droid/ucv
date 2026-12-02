@@ -222,6 +222,11 @@ function initAuth() {
             firebase.firestore.FieldValue.serverTimestamp()
         });
 
+        batch.set(db.collection('bodegasPublicas').doc(bodegaRef.id), {
+  nombre: nombre,
+  direccion: direccion,
+  estado: 'activa'
+});
         await batch.commit();
 
         storeMsg.textContent =
