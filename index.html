@@ -1458,29 +1458,6 @@
   </div>
 </div>
 
-        <div id="voucherSelectedPreview" class="hidden" style="margin-top:12px;display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;">
-          <img id="voucherSelectedImg" style="width:48px;height:48px;border-radius:8px;object-fit:cover;" alt="Comprobante" />
-          <div style="flex:1;min-width:0;">
-            <strong id="voucherSelectedName" style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">comprobante.jpg</strong>
-            <small id="voucherSelectedSize" style="color:var(--muted);font-size:11px;">150 KB</small>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="clearSelectedVoucher()" style="color:var(--danger);border-color:#fecaca;">Quitar</button>
-        </div>
-
-        <div style="margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.4;">
-          ℹ️ <b>Aviso:</b> El pedido quedará registrado en estado <b>«Pendiente de verificación»</b>. El administrador verificará el ingreso en su cuenta bancaria antes de confirmar el pago.
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn btn-outline" data-close-modal onclick="closeAllModals()">Seguir Comprando</button>
-        <button type="button" class="btn btn-primary btn-lg" id="btnSubmitOnlineOrder" onclick="processOnlineCheckout()">
-          Enviar Pedido y Comprobante →
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL 6: SEGUIMIENTO DEL PEDIDO DEL CLIENTE (SIN BOTÓN DE AUTO-APROBACIÓN) -->
   <div class="modal-backdrop hidden" id="modalClientOrderTracking">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTrackingTitle" style="max-width:640px;">
@@ -1543,6 +1520,7 @@
 <div id="trackVoucherSection" style="border-top:1px solid var(--line-light);padding-top:14px;">
 
         <!-- Formulario para Subir o Reemplazar Comprobante (Habilitado si fue rechazado o si no tenía) -->
+  <div id="trackVoucherDisplayArea"></div>
         <div id="trackReplaceVoucherArea" class="hidden" style="margin-top:14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:14px;">
           <strong style="font-size:12.5px;display:block;margin-bottom:6px;">📤 Subir o Reemplazar Comprobante:</strong>
           <input type="file" id="reuploadVoucherInput" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="handleReuploadVoucherChange(this)" style="font-size:12px;" />
