@@ -2226,12 +2226,16 @@ window.processOnlineCheckout = async function () {
     return;
   }
 
-  for (const item of onlineCart) {
-    const prod = products.find(p => String(p.id) === String(item.id));
+    // Validar disponibilidad en el catálogo público
+  const publicProducts = window.publicProducts || [];
 
-    if (!prod || Number(prod.stock) < Number(item.quantity)) {
-      alert(`Stock insuficiente para "${item.name}".`);
-      renderAllViews();
+  for (const item of onlineCart) {
+    const prod = publicProducts.find(
+      p => String(p.id) === String(item.id)
+    );
+
+    if (!prod || prod.disponible !== true) {
+      alert(`"${item.name}" ya no está disponible. Actualiza la tienda e inténtalo nuevamente.`);
       return;
     }
   }
