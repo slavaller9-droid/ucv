@@ -313,6 +313,7 @@ activeStoreId = null;
 
       
 // Buscar las bodegas a las que pertenece el usuario
+// Cargar las bodegas del usuario
 const membresiasSnapshot = await db.collection('membresias')
   .where('usuarioUid', '==', user.uid)
   .where('estado', '==', 'activo')
@@ -320,22 +321,18 @@ const membresiasSnapshot = await db.collection('membresias')
 
 const misBodegas = [];
 
-for (const membresiaDoc of membresiasSnapshot.docs) {
-  const membresia = membresiaDoc.data();
-
-  const bodegaDoc = await db.collection('bodegas')
-    .doc(membresia.bodegaId)
-    .get();
+for (const doc of membresiasSnapshot.docs) {
+  const m = doc.data();
+  const bodegaDoc = await db.collection('bodegas').doc(m.bodegaId).get();
 
   if (bodegaDoc.exists) {
     misBodegas.push({
       id: bodegaDoc.id,
       ...bodegaDoc.data(),
-      rol: membresia.rol
+      rol: m.rol
     });
   }
 }
-
 
 const myStoresList = $('myStoresList');
 
@@ -343,125 +340,53 @@ if (myStoresList) {
   myStoresList.innerHTML = '';
 
   if (misBodegas.length === 0) {
-    myStoresList.textContent = 'Todavía no tienes bodegas registradas.';
+    myStoresList.textContent = 'Todavía no tienes bodegas. ¡Puedes explorar y comprar!';
   } else {
     misBodegas.forEach((bodega) => {
       const card = document.createElement('div');
-
-      card.style.cssText = `
-        padding:22px;
-        margin:16px 0;
-        border:1px solid #e2e8f0;
-        border-radius:16px;
-        background:#ffffff;
-        box-shadow:0 3px 10px rgba(0,0,0,0.05);
-      `;
+      card.style.cssText = 'padding:20px;margin:12px 0;border:1px solid #e2e8f0;border-radius:16px;background:white;';
 
       const nombre = document.createElement('h3');
       nombre.textContent = '🏪 ' + bodega.nombre;
-      nombre.style.cssText = 'font-size:22px;margin:0 0 12px;';
 
       const direccion = document.createElement('p');
       direccion.textContent = '📍 ' + (bodega.direccion || 'Sin dirección');
-      direccion.style.cssText = 'font-size:16px;color:#475569;';
-
-      const rol = document.createElement('p');
-      rol.textContent = '👤 ' +
-        (bodega.rol === 'admin' ? 'Administradora' : 'Cajera');
-      rol.style.cssText = 'font-size:16px;color:#475569;';
 
       const boton = document.createElement('button');
       boton.type = 'button';
-      boton.textContent = 'PROBAR CONEXIÓN';
-      boton.style.cssText = `
-        width:100%;
-        padding:15px;
-        margin-top:12px;
-        border:0;
-        border-radius:10px;
-        background:#f9a8d4;
-        color:#831843;
-        font-size:15px;
-        font-weight:bold;
-        cursor:pointer;
-      `;
+      boton.textContent = 'Entrar a mi bodega';
+      boton.className = 'login-btn';
 
-      boton.addEventListener('click', async () => {
-        boton.disabled = true;
-        boton.textContent = 'CARGANDO...';
-
+      boton.onclick = async () => {
         try {
           await loadStoreData(bodega.id);
-activeStoreRole = bodega.rol;
-currentRole = bodega.rol;
-
-          // Mostrar los datos reales del usuario
-if ($('sideUser')) {
-  $('sideUser').textContent = currentUser.name;
-}
-
-if ($('avatar')) {
-  $('avatar').textContent = currentUser.name
-    .split(' ')
-    .map(p => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
-
-if ($('sideUserDesc')) {
-  $('sideUserDesc').textContent =
-    activeStoreRole === 'admin' ? 'Dueña / Admin' : 'Cajera';
-}
-          
-          // Entrar al panel de la bodega
-$('loginPage')?.classList.add('hidden');
-$('app')?.classList.remove('hidden');
-$('clientStoreApp')?.classList.add('hidden');
-
-if (accountSetup) {
-  accountSetup.classList.add('hidden');
-}
-
-renderAllViews();
-switchView('inicio');
-
-showToast('¡Bienvenida a tu bodega!');
-          console.log('Conexión con la bodega correcta');
-          console.log('Productos:', products.length);
-          console.log('Categorías:', categories.length);
-          console.log('Ventas:', sales.length);
-          console.log('Movimientos:', movements.length);
-          console.log('Pedidos:', onlineOrders.length);
-
-          boton.textContent = 'CONEXIÓN CORRECTA ✓';
-          boton.style.background = '#bbf7d0';
-          boton.style.color = '#166534';
-
+          activeStoreRole = bodega.rol;
+          currentRole = bodega.rol;
+          $('loginPage')?.classList.add('hidden');
+          $('app')?.classList.remove('hidden');
+          $('clientStoreApp')?.classList.add('hidden');
+          accountSetup?.classList.add('hidden');
+          renderAllViews();
+          switchView('inicio');
         } catch (error) {
-          console.error('Error al cargar la bodega:', error);
-          boton.disabled = false;
-          boton.textContent = 'REINTENTAR CONEXIÓN';
-          alert('No se pudieron cargar los datos. Revisa la consola.');
+          alert('Error al cargar la bodega: ' + error.message);
         }
-      });
+      };
 
-      card.append(nombre, direccion, rol, boton);
+      card.append(nombre, direccion, boton);
       myStoresList.appendChild(card);
     });
   }
 }
 
-
 $('app')?.classList.add('hidden');
 $('clientStoreApp')?.classList.add('hidden');
 $('loginPage')?.classList.remove('hidden');
-
-if (accountSetup) accountSetup.classList.remove('hidden');
-if (googleBtn) googleBtn.classList.add('hidden');
+accountSetup?.classList.remove('hidden');
+googleBtn?.classList.add('hidden');
 
 if (createStoreBtn) {
-  createStoreBtn.textContent = misBodegas.length > 0
+  createStoreBtn.textContent = misBodegas.length
     ? '🏪 Crear otra bodega'
     : '🏪 Crear mi bodega';
 }
