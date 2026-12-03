@@ -115,6 +115,7 @@ let movementFilter = 'all';
 document.addEventListener('DOMContentLoaded', () => {
   initDateDisplay();
   initAuth();
+    $('logoutBtn')?.addEventListener('click', window.logoutUser);
   initNavigation();
   initModals();
   initCategoriesModule();
