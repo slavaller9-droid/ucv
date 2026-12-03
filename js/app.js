@@ -2930,7 +2930,7 @@ function renderPaymentVerificationTable() {
     // Acciones según el rol
 let actionsHtml = '';
 
-if (currentRole === 'admin') {
+if (['admin', 'cajero'].includes(activeStoreRole)) {
   if (o.paymentStatus !== 'Confirmado') {
     actionsHtml = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -3003,7 +3003,7 @@ window.openVoucherModal = function (orderId) {
   const actionsBox = $('viewerAdminActions');
   if (actionsBox) {
     actionsBox.innerHTML = '';
-const isAdmin = currentRole === 'admin';    if (isAdmin && order.paymentStatus !== 'Confirmado') {
+const isAdmin = ['admin', 'cajero'].includes(activeStoreRole);    if (isAdmin && order.paymentStatus !== 'Confirmado') {
       actionsBox.innerHTML = `
         <button type="button" class="btn btn-outline btn-sm" onclick="closeAllModals(); openRejectPaymentModal(${order.id});" style="color:var(--danger);border-color:#fecaca;">
           ❌ Rechazar Pago
@@ -3029,10 +3029,10 @@ window.adminApprovePayment = async function (orderId) {
     return;
   }
 
-  if (!activeStoreId || activeStoreRole !== 'admin') {
-    alert('Solo el administrador de esta bodega puede aprobar pagos.');
-    return;
-  }
+  if (!activeStoreId || !['admin', 'cajero'].includes(activeStoreRole)) {
+  alert('No tienes permisos para aprobar pagos.');
+  return;
+}
 
   if (order.paymentStatus === 'Confirmado') {
     showToast(`El pedido ${order.code} ya fue aprobado.`);
@@ -3068,6 +3068,10 @@ window.adminApprovePayment = async function (orderId) {
 
 
 window.openRejectPaymentModal = function (orderId) {
+  if (!activeStoreId || !['admin', 'cajero'].includes(activeStoreRole)) {
+  alert('No tienes permisos para rechazar pagos.');
+  return;
+}
   const order = onlineOrders.find((o) => o.id === orderId);
   if (!order) return;
 
@@ -3085,6 +3089,10 @@ window.setRejectionReasonTag = function (tag) {
 };
 
 window.confirmRejectPaymentSubmit = function () {
+  if (!activeStoreId || !['admin', 'cajero'].includes(activeStoreRole)) {
+  alert('No tienes permisos para rechazar pagos.');
+  return;
+}
   if (!activeRejectOrderId) return;
   const order = onlineOrders.find((o) => o.id === activeRejectOrderId);
   if (!order) return;
