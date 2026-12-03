@@ -368,6 +368,10 @@ activeStoreId = null;
       $('loginPage')?.classList.remove('hidden');
 
       if (accountSetup) accountSetup.classList.add('hidden');
+      if (googleBtn) {
+  googleBtn.classList.remove('hidden');
+  googleBtn.disabled = false;
+}
       if (googleBtn) googleBtn.disabled = false;
 
       return;
