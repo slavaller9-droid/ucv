@@ -3246,23 +3246,38 @@ function renderOnlineOrdersTable() {
   });
 }
 
-window.updateOnlineOrderStatusDirect = function (orderId, field, value) {
-  const order = onlineOrders.find((o) => o.id === orderId);
+
+window.updateOnlineOrderStatusDirect = async function (orderId, field, value) {
+  const order = onlineOrders.find((o) => String(o.id) === String(orderId));
   if (!order) return;
 
-  order[field] = value;
-  if (!order.verificationHistory) order.verificationHistory = [];
-  order.verificationHistory.push({
-    action: `Estado ${field} actualizado`,
-    timestamp: nowFormatted(),
-    adminName: currentUser ? currentUser.name : 'Don Pepe (Admin)',
-    notes: `Cambió a: ${value}`
-  });
+  try {
+    const historyEntry = {
+      action: `Estado ${field} actualizado`,
+      timestamp: nowFormatted(),
+      adminName: currentUser ? currentUser.name : 'Usuario',
+      notes: `Cambió a: ${value}`
+    };
 
-  Storage.saveOnlineOrders(onlineOrders);
-  showToast(`Pedido ${order.code}: ${field} actualizado a "${value}"`);
-  renderOnlineOrdersTable();
+    await getStoreCollection('pedidos')
+      .doc(String(orderId))
+      .update({
+        [field]: value,
+        verificationHistory: firebase.firestore.FieldValue.arrayUnion(historyEntry)
+      });
+
+    order[field] = value;
+    if (!order.verificationHistory) order.verificationHistory = [];
+    order.verificationHistory.push(historyEntry);
+
+    showToast(`Pedido ${order.code} actualizado.`);
+    renderOnlineOrdersTable();
+  } catch (error) {
+    console.error('Error al actualizar pedido:', error);
+    showToast('No se pudo sincronizar el pedido.');
+  }
 };
+
 
 window.resendOrderWhatsApp = function (orderId) {
   const order = onlineOrders.find((o) => o.id === orderId);
