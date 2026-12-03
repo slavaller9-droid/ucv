@@ -34,6 +34,34 @@ let currentRole = null;
 // ==================== BODEGA ACTIVA ====================
 let activeStoreId = null;
 let activeStoreRole = null;
+let unsubscribeOrdersListener = null;
+
+function listenToOnlineOrders(bodegaId) {
+  if (unsubscribeOrdersListener) {
+    unsubscribeOrdersListener();
+  }
+
+  unsubscribeOrdersListener = db
+    .collection('bodegas')
+    .doc(bodegaId)
+    .collection('pedidos')
+    .onSnapshot((snapshot) => {
+      onlineOrders = snapshot.docs
+        .filter(doc => !doc.data().marcador)
+        .map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+
+      renderOnlineOrdersTable();
+      renderPaymentVerificationTable();
+      updateDashboardStats();
+
+      console.log('Pedidos sincronizados:', onlineOrders.length);
+    }, (error) => {
+      console.error('Error al sincronizar pedidos:', error);
+    });
+}
 
 function getStoreCollection(collectionName) {
   if (!activeStoreId) {
@@ -89,7 +117,9 @@ async function loadStoreData(bodegaId) {
   onlineOrders = loadedData.onlineOrders;
 
   window.publicProducts = publicProducts;
-  activeStoreId = bodegaId;
+activeStoreId = bodegaId;
+
+listenToOnlineOrders(bodegaId);
 
   console.log('Datos de bodega cargados:', bodegaId);
   console.log('Productos públicos:', publicProducts.length);
