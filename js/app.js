@@ -2927,31 +2927,34 @@ function renderPaymentVerificationTable() {
       extraStatusInfo = `<div style="font-size:10.5px;color:var(--danger);margin-top:3px;max-width:160px;">Motivo: ${o.rejectionReason}</div>`;
     }
 
-    // Acciones del Administrador
-    let actionsHtml = '';
-    if (o.paymentStatus !== 'Confirmado') {
-      actionsHtml = `
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-success btn-sm" onclick="adminApprovePayment(${o.id})" style="font-weight:800;" title="Aprobar pago, descontar stock de inventario y generar boleta">
-            ✅ Aprobar
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="openRejectPaymentModal(${o.id})" style="color:var(--danger);border-color:#fecaca;" title="Rechazar pago e indicar motivo">
-            ❌ Rechazar
-          </button>
-          ${o.voucher && o.voucher.image ? `<button class="btn btn-outline btn-sm" onclick="openVoucherModal(${o.id})" title="Ver comprobante">👁️</button>` : ''}
-        </div>
-      `;
-    } else {
-      actionsHtml = `
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <span class="badge b-pay-confirmado" style="font-size:11px;">Aprobado ✓</span>
-          <button class="btn btn-outline btn-sm" onclick="resendOrderWhatsApp(${o.id})" style="color:var(--success);border-color:#bbf7d0;">
-            📲 WhatsApp
-          </button>
-          ${o.voucher && o.voucher.image ? `<button class="btn btn-outline btn-sm" onclick="openVoucherModal(${o.id})" title="Ver comprobante">👁️</button>` : ''}
-        </div>
-      `;
-    }
+    // Acciones según el rol
+let actionsHtml = '';
+
+if (currentRole === 'admin') {
+  if (o.paymentStatus !== 'Confirmado') {
+    actionsHtml = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-success btn-sm" onclick="adminApprovePayment(${o.id})">
+          ✅ Aprobar
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="openRejectPaymentModal(${o.id})">
+          ❌ Rechazar
+        </button>
+        ${o.voucher?.image ? `<button class="btn btn-outline btn-sm" onclick="openVoucherModal(${o.id})">👁️</button>` : ''}
+      </div>
+    `;
+  } else {
+    actionsHtml = `
+      <span class="badge b-pay-confirmado">Aprobado ✓</span>
+      ${o.voucher?.image ? `<button class="btn btn-outline btn-sm" onclick="openVoucherModal(${o.id})">👁️</button>` : ''}
+    `;
+  }
+} else {
+  actionsHtml = o.voucher?.image
+    ? `<button class="btn btn-outline btn-sm" onclick="openVoucherModal(${o.id})">👁️ Ver comprobante</button>`
+    : 'Sin comprobante';
+}
+    
 
     tbody.insertAdjacentHTML(
       'beforeend',
