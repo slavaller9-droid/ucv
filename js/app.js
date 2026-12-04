@@ -439,9 +439,25 @@ activeStoreId = null;
 }
       if (googleBtn) googleBtn.disabled = false;
 
-      return;
-    }
+if (googleBtn) {
+  googleBtn.classList.remove('hidden');
+  googleBtn.disabled = false;
+}
 
+$('loginPage')?.querySelector('.login-brand')?.classList.remove('hidden');
+
+googleBtn?.previousElementSibling?.classList.remove('hidden');
+
+return;
+}
+
+    // La sesión ya está iniciada: mostrar solo las opciones de bodega
+googleBtn?.classList.add('hidden');
+
+$('loginPage')?.querySelector('.login-brand')?.classList.add('hidden');
+
+googleBtn?.previousElementSibling?.classList.add('hidden');
+    
     try {
       // Guardar o actualizar el perfil del usuario
       await db.collection('usuarios').doc(user.uid).set({
