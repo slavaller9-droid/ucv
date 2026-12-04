@@ -623,70 +623,22 @@ if ($('sideRoleBadge')) {
   }
 }
 
-// ==================== RESTAURAR ÚLTIMA BODEGA ====================
 
-const ultimaBodegaId = localStorage.getItem('bodegaActiva');
+// ==================== MOSTRAR OPCIONES DE BODEGA ====================
 
-const bodegaParaAbrir =
-  misBodegas.find(b => b.id === ultimaBodegaId) ||
-  (misBodegas.length === 1 ? misBodegas[0] : null);
+// No entrar automáticamente a la última bodega.
+// Primero mostrar las opciones para que el usuario elija.
 
-if (bodegaParaAbrir) {
-  await loadStoreData(bodegaParaAbrir.id);
+$('app')?.classList.add('hidden');
+$('clientStoreApp')?.classList.add('hidden');
+$('loginPage')?.classList.remove('hidden');
+accountSetup?.classList.remove('hidden');
 
-  localStorage.setItem('bodegaActiva', bodegaParaAbrir.id);
-
-  activeStoreRole = bodegaParaAbrir.rol;
-  currentRole = bodegaParaAbrir.rol;
-
-  const nombreUsuario = currentUser?.name || 'Usuario';
-
-  if ($('sideUser')) {
-    $('sideUser').textContent = nombreUsuario;
-  }
-
-  if ($('avatar')) {
-    $('avatar').textContent = nombreUsuario
-      .split(' ')
-      .map(p => p[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-  }
-
-  if ($('sideUserDesc')) {
-    $('sideUserDesc').textContent =
-      activeStoreRole === 'admin' ? 'Dueño / Admin' : 'Cajero';
-  }
-
-  if ($('sideRoleBadge')) {
-    $('sideRoleBadge').textContent =
-      activeStoreRole === 'cajero'
-        ? 'Panel Cajero'
-        : 'Panel Administrador';
-  }
-
-  document.body.classList.toggle(
-    'is-cajero',
-    activeStoreRole === 'cajero'
-  );
-
-  $('loginPage')?.classList.add('hidden');
-  $('clientStoreApp')?.classList.add('hidden');
-  accountSetup?.classList.add('hidden');
-  $('app')?.classList.remove('hidden');
-
-  renderAllViews();
-  switchView('inicio');
-
-} else {
-  $('app')?.classList.add('hidden');
-  $('clientStoreApp')?.classList.add('hidden');
-  $('loginPage')?.classList.remove('hidden');
-  accountSetup?.classList.remove('hidden');
+if (createStoreBtn) {
+  createStoreBtn.textContent = misBodegas.length
+    ? '🏪 Crear otra bodega'
+    : '🏪 Crear mi bodega';
 }
-
-googleBtn?.classList.add('hidden');
 
 if (createStoreBtn) {
   createStoreBtn.textContent = misBodegas.length
