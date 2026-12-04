@@ -400,6 +400,7 @@ showToast('¡Bodega creada! Bienvenido a tu panel.');
         if (authLoading) authLoading.classList.remove('hidden');
 
         const provider = new firebase.auth.GoogleAuthProvider();
+        await window.authPersistenceReady;
         await auth.signInWithPopup(provider);
 
       } catch (error) {
