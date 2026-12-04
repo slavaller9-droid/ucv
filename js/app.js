@@ -332,8 +332,6 @@ if (browseStoresBtn) {
   direccion: direccion,
   estado: 'activa'
 });
-        await batch.commit();
-
        
 await batch.commit();
 
