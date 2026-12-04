@@ -337,6 +337,7 @@ await batch.commit();
 
 // Cargar la bodega recién creada
 await loadStoreData(bodegaRef.id);
+        localStorage.setItem('bodegaActiva', bodegaRef.id);
 
 activeStoreRole = 'admin';
 currentRole = 'admin';
