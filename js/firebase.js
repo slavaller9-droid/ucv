@@ -16,6 +16,11 @@ firebase.initializeApp(firebaseConfig);
 
 // Conectar Authentication y Firestore
 const auth = firebase.auth();
+const authPersistenceReady = auth.setPersistence(
+  firebase.auth.Auth.Persistence.LOCAL
+);
+
+window.authPersistenceReady = authPersistenceReady;
 const db = firebase.firestore();
 
 // Compartir las conexiones con los demás archivos
