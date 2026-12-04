@@ -572,6 +572,7 @@ if (myStoresList) {
       boton.onclick = async () => {
         try {
           await loadStoreData(bodega.id);
+          localStorage.setItem('bodegaActiva', bodega.id);
           activeStoreRole = bodega.rol;
           currentRole = bodega.rol;
           const nombreUsuario = currentUser?.name || 'Usuario';
@@ -621,10 +622,69 @@ if ($('sideRoleBadge')) {
   }
 }
 
-$('app')?.classList.add('hidden');
-$('clientStoreApp')?.classList.add('hidden');
-$('loginPage')?.classList.remove('hidden');
-accountSetup?.classList.remove('hidden');
+// ==================== RESTAURAR ÚLTIMA BODEGA ====================
+
+const ultimaBodegaId = localStorage.getItem('bodegaActiva');
+
+const bodegaParaAbrir =
+  misBodegas.find(b => b.id === ultimaBodegaId) ||
+  (misBodegas.length === 1 ? misBodegas[0] : null);
+
+if (bodegaParaAbrir) {
+  await loadStoreData(bodegaParaAbrir.id);
+
+  localStorage.setItem('bodegaActiva', bodegaParaAbrir.id);
+
+  activeStoreRole = bodegaParaAbrir.rol;
+  currentRole = bodegaParaAbrir.rol;
+
+  const nombreUsuario = currentUser?.name || 'Usuario';
+
+  if ($('sideUser')) {
+    $('sideUser').textContent = nombreUsuario;
+  }
+
+  if ($('avatar')) {
+    $('avatar').textContent = nombreUsuario
+      .split(' ')
+      .map(p => p[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+  }
+
+  if ($('sideUserDesc')) {
+    $('sideUserDesc').textContent =
+      activeStoreRole === 'admin' ? 'Dueño / Admin' : 'Cajero';
+  }
+
+  if ($('sideRoleBadge')) {
+    $('sideRoleBadge').textContent =
+      activeStoreRole === 'cajero'
+        ? 'Panel Cajero'
+        : 'Panel Administrador';
+  }
+
+  document.body.classList.toggle(
+    'is-cajero',
+    activeStoreRole === 'cajero'
+  );
+
+  $('loginPage')?.classList.add('hidden');
+  $('clientStoreApp')?.classList.add('hidden');
+  accountSetup?.classList.add('hidden');
+  $('app')?.classList.remove('hidden');
+
+  renderAllViews();
+  switchView('inicio');
+
+} else {
+  $('app')?.classList.add('hidden');
+  $('clientStoreApp')?.classList.add('hidden');
+  $('loginPage')?.classList.remove('hidden');
+  accountSetup?.classList.remove('hidden');
+}
+
 googleBtn?.classList.add('hidden');
 
 if (createStoreBtn) {
