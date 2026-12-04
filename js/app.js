@@ -183,7 +183,7 @@ function nowFormatted() {
 
 // ==================== AUTENTICACIÓN CON GOOGLE ====================
 
-function initAuth() {
+async function initAuth() {
   const googleBtn = $('googleLoginBtn');
   const loginMsg = $('loginMsg');
   const authLoading = $('authLoading');
@@ -418,6 +418,7 @@ showToast('¡Bodega creada! Bienvenido a tu panel.');
   }
 
   // Comprobar si existe una sesión de Google
+  await window.authPersistenceReady;
   auth.onAuthStateChanged(async (user) => {
     if (authLoading) authLoading.classList.add('hidden');
 
