@@ -334,11 +334,45 @@ if (browseStoresBtn) {
 });
         await batch.commit();
 
-        storeMsg.textContent =
-          '¡Tu bodega fue creada correctamente! Ya eres su administrador.';
+       
+await batch.commit();
 
-        saveStoreBtn.textContent = 'Bodega creada';
-        showToast('¡Bodega registrada correctamente!');
+// Cargar la bodega recién creada
+await loadStoreData(bodegaRef.id);
+
+activeStoreRole = 'admin';
+currentRole = 'admin';
+
+const nombreUsuario = user.displayName || 'Usuario';
+
+if ($('sideUser')) $('sideUser').textContent = nombreUsuario;
+
+if ($('avatar')) {
+  $('avatar').textContent = nombreUsuario
+    .split(' ')
+    .map(p => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+if ($('sideUserDesc')) $('sideUserDesc').textContent = 'Dueño / Admin';
+if ($('sideRoleBadge')) $('sideRoleBadge').textContent = 'Panel Administrador';
+
+document.body.classList.remove('is-cajero');
+
+$('loginPage')?.classList.add('hidden');
+$('clientStoreApp')?.classList.add('hidden');
+$('app')?.classList.remove('hidden');
+accountSetup?.classList.add('hidden');
+
+renderAllViews();
+switchView('inicio');
+
+storeMsg.textContent = '¡Tu bodega fue creada correctamente!';
+saveStoreBtn.textContent = 'Bodega creada';
+showToast('¡Bodega creada! Bienvenido a tu panel.');
+
 
             } catch (error) {
         console.error('Error al crear bodega:', error);
